@@ -86,6 +86,11 @@ object DictFold {
      */
     private val APOSTROPHE_FOLDED = setOf("uk", "be")
 
+    private val CYRILLIC_SCRIPT = setOf("ru", "uk", "be", "bg", "mk", "sr", "kk", "ky", "mn", "tg", "tt", "ba", "cv", "os", "ce")
+
+    /** Whether [lang] is written in Cyrillic letters. */
+    fun isCyrillic(lang: String): Boolean = lang in CYRILLIC_SCRIPT
+
     /** Whether [lang] is one of [ACCENT_FOLDED] — the languages whose spellings differ by accents alone. */
     fun foldsAccents(lang: String): Boolean = lang in ACCENT_FOLDED
 

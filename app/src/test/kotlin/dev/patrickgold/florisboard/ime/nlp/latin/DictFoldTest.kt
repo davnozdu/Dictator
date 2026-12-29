@@ -37,6 +37,12 @@ class DictFoldTest {
     }
 
     @Test
+    fun `words of another alphabet are told by the language`() {
+        for (lang in listOf("ru", "uk", "bg")) assertTrue(DictFold.isCyrillic(lang), lang)
+        for (lang in listOf("en", "cs", "de", "pl")) assertFalse(DictFold.isCyrillic(lang), lang)
+    }
+
+    @Test
     fun `only french, afrikaans, polish and arabic script languages fold non-trivially`() {
         for (lang in listOf("ar", "fa", "ur", "ckb")) {
             assertTrue(DictFold.hasNonTrivialFold(lang), lang)

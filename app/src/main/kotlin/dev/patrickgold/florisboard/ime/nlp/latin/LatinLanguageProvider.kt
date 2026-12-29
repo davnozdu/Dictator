@@ -930,7 +930,8 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         // otherwise turning multilingual typing on would quietly restore the fallback this removed.
         val langs = LinkedHashSet<String>().apply { active?.let { add(it) } }
         runCatching { subtypeManager.subtypes.forEach { s -> dictLangFor(s)?.let { langs.add(it) } } }
-        return langs.toList()
+        // Nothing typed in Russian letters is a word of English or Czech, so those are not even loaded for it.
+        return langs.filter { active == null || DictFold.isCyrillic(it) == DictFold.isCyrillic(active) }
     }
 
     /**

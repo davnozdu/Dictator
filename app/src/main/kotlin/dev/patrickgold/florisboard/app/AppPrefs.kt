@@ -1756,10 +1756,11 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
         // Multilingual typing (issue #190): accept words from every configured keyboard language, not just
         // the active one, so a bilingual's second-language words aren't flagged as typos or autocorrected
-        // away. Opt-in; leaves single-language behavior unchanged when off.
+        // away. On in this build, whose owner writes in Czech and English side by side; it costs nothing with one
+        // language, and a dictionary in another alphabet is not looked at (LatinLanguageProvider.acceptedDictLangs).
         val multilingualTyping = boolean(
             key = "suggestion__multilingual_typing",
-            default = false,
+            default = true,
         )
         // Next-word prediction from the bigram tables (issue #245). Only ever offers words once a previous
         // word exists — never on an empty field, so opening the keyboard still shows the quick actions.
