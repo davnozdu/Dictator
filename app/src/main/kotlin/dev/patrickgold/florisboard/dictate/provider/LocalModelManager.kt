@@ -89,6 +89,14 @@ object LocalModelManager {
                 completed += f.sizeBytes
                 onProgress(completed, total)
             }
+            if (spec.files.any { it.installOnly }) {
+                GigaamDevWeights.apply(
+                    weights = File(tmpDir, LocalTranscriptionProvider.WEIGHTS),
+                    decoder = File(tmpDir, GigaamDevWeights.DECODER),
+                    joint = File(tmpDir, GigaamDevWeights.JOINT),
+                )
+                spec.files.filter { it.installOnly }.forEach { File(tmpDir, it.destName).delete() }
+            }
             // Swap staging dir into place atomically (same filesystem); copy-fallback if rename fails.
             finalDir.deleteRecursively()
             finalDir.parentFile?.mkdirs()

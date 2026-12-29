@@ -20,6 +20,8 @@ data class LocalModelFile(
     val destName: String,
     val sizeBytes: Long,
     val sha256: String? = null,
+    /** Needed only to put the model together after the download, and deleted then: see [LocalModelManager]. */
+    val installOnly: Boolean = false,
 )
 
 /**
@@ -54,6 +56,12 @@ enum class LocalModelKind {
      * runs it through a recognizer of its own, with a decoder graph that takes the prompt and its caches.
      */
     COHERE_TRANSCRIBE,
+
+    /**
+     * GigaAM v4 in our own engine instead of sherpa-onnx ([GigaamEngine]): one file of weights that is mapped
+     * into memory, so that nothing has to be loaded, next to the tokens.
+     */
+    GIGAAM_NATIVE,
 }
 
 /**
@@ -274,6 +282,9 @@ object LocalModelCatalog {
         val KROKO = ModelCredit("Banafo", "CC-BY-SA", "https://huggingface.co/Banafo/Kroko-ASR")
         val GIGAAM = ModelCredit(
             "Salute Devices / GigaChat Team", "MIT", "https://github.com/salute-developers/GigaAM",
+        )
+        val GIGAAM_DEV = ModelCredit(
+            "alesha-pro", "MIT", "https://huggingface.co/alesha-pro/GigaAM-Dev-GGUF",
         )
         val SENSE_VOICE = ModelCredit(
             "Alibaba Group", "FunASR Model Open Source License Agreement v1.1",
@@ -827,6 +838,40 @@ object LocalModelCatalog {
         ),
     )
 
+    /** GigaAM v4 in the format of our engine, and the parts of GigaAM-Dev that replace its own; both pinned. */
+    private const val GIGAAM_GAMC =
+        "https://huggingface.co/davnozdubv/gigaam-v4-rnnt-c/resolve/9123fb7f45878479e57200e207c7b483e82f7dc4"
+    private const val GIGAAM_DEV_ONNX =
+        "https://huggingface.co/Valeriy-P/gigaam-dev-onnx/resolve/a7f0ae4fc7f2d062db156ab7d4e5ba96663f8dfe"
+
+    /**
+     * ~251 MB. GigaAM-Dev: [GIGAAM_V4_RU_EN] taught to spell the names of software, models and tools. Its author
+     * counts 211 of 293 such names right in Russian podcasts, against 75 for v4, and 3.66 % WER on everyday
+     * Russian (FLEURS) against 3.47 %.
+     *
+     * Runs in our own engine. On a Snapdragon 8 Elite Gen 5, 11 s of speech take 0.27 s and the model opens in
+     * 5 ms; sherpa-onnx needs 0.43 s for the same recording and 1.8 s to load (2026-12-29). The words are the same.
+     *
+     * Licensing: MIT throughout: GigaAM v4 (GigaChat Team), GigaAM-Dev (alesha-pro), its ONNX export (Valeriy-P).
+     */
+    val GIGAAM_DEV_RU_EN = LocalModelSpec(
+        id = "gigaam-dev-ru-en",
+        displayName = "GigaAM-Dev",
+        // The encoder is v4's, and so is the ceiling.
+        maxSegmentSeconds = 23,
+        languages = listOf("ru", "en"),
+        punctuates = true,
+        credit = Credits.GIGAAM_DEV,
+        kind = LocalModelKind.GIGAAM_NATIVE,
+        files = listOf(
+            LocalModelFile("$GIGAAM_GAMC/gigaam_v4.gamc", LocalTranscriptionProvider.WEIGHTS, 250_668_416, "068f0c7eff106381303bb8f0dd61c9f8647ac387c59dec99a97a2de86f06a5f5"),
+            LocalModelFile("$GIGAAM_GAMC/v4_rnnt_e2e_vocab.txt", LocalTranscriptionProvider.TOKENS, 9_982, "4af4f59269ff664ea6a55838b12fa0cb5e07bd5e019202b4d38b3fbc9275e923"),
+            LocalModelFile("$GIGAAM_DEV_ONNX/decoder.onnx", GigaamDevWeights.DECODER, 4_604_445, "5e3b500594b98b787a0dcb3c81863ab41567cc3ea6c27ccc619f7063cd02af36", installOnly = true),
+            LocalModelFile("$GIGAAM_DEV_ONNX/joint.onnx", GigaamDevWeights.JOINT, 2_714_634, "cfb85e0b0813825d0e6b29faa63fece0239e99c90fac5cb87f21cf0344c24445", installOnly = true),
+            VAD_FILE,
+        ),
+    )
+
     /**
      * ~232 MB. GigaAM v3 Russian (issue #406) — [GIGAAM_V2_RU]'s successor: slightly smaller, and the
      * first Russian in this catalog that writes punctuation and normalises numbers (the upstream
@@ -1126,6 +1171,7 @@ object LocalModelCatalog {
         FASTCONFORMER_DE,
         SENSE_VOICE_SMALL,
         DOLPHIN_BASE,
+        GIGAAM_DEV_RU_EN,
         GIGAAM_V4_RU_EN,
         GIGAAM_V3_RU,
         GIGAAM_V2_RU,
@@ -1185,7 +1231,7 @@ object LocalModelCatalog {
             "sv" -> SetupModels(listOf(KROKO_SV))
             "tr" -> SetupModels(listOf(KROKO_TR))
             "he" -> SetupModels(listOf(KROKO_HE))
-            "ru" -> SetupModels(listOf(GIGAAM_V4_RU_EN))
+            "ru" -> SetupModels(listOf(GIGAAM_DEV_RU_EN))
             "zh", "yue" -> SetupModels(listOf(SENSE_VOICE_SMALL))
             "ja", "ko" -> SetupModels(listOf(SENSE_VOICE_SMALL, COHERE_TRANSCRIBE_2_NANO))
             "vi" -> SetupModels(listOf(COHERE_TRANSCRIBE_2_NANO))
@@ -1250,7 +1296,7 @@ object LocalModelCatalog {
      * shown only to somebody who already has it, so that it can be seen and deleted.
      */
     private val offeredIds = setOf(
-        GIGAAM_V4_RU_EN.id, PARAKEET_TDT_110M_EN.id, FLUID_SPEECH_PRO.id, PARAKEET_ULTRA.id,
+        GIGAAM_DEV_RU_EN.id, GIGAAM_V4_RU_EN.id, PARAKEET_TDT_110M_EN.id, FLUID_SPEECH_PRO.id, PARAKEET_ULTRA.id,
         WHISPER_TINY.id, WHISPER_BASE.id, WHISPER_SMALL.id, KROKO_EN.id,
     )
 

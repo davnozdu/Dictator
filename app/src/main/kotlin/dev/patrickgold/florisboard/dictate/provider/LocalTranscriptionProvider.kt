@@ -224,8 +224,12 @@ class LocalTranscriptionProvider(
                 OnlineRecognizerCache.acquire(modelDir, numThreads)
                 OnlineRecognizerCache.endUse()
             } else {
-                RecognizerCache.acquire(modelDir, numThreads, recognizerLanguage(language))
-                RecognizerCache.endUse()
+                val engine = RecognizerCache.acquire(modelDir, numThreads, recognizerLanguage(language))
+                try {
+                    engine.warmUp()
+                } finally {
+                    RecognizerCache.endUse()
+                }
             }
         }
     }
@@ -297,19 +301,11 @@ class LocalTranscriptionProvider(
     }
 
     /** Single whole-buffer Whisper pass (fine for clips up to ~30 s). */
-    private fun decodeOnce(recognizer: OfflineRecognizer, samples: FloatArray): String {
-        val stream = recognizer.createStream()
-        return try {
-            // A quiet piece of a recording that is loud overall is raised on its own; then the tail of
-            // silence that gives a length-budgeted decoder room. Both are no-ops for most models.
-            val raised = if (raisesQuietAudio) RecognizerInput.raiseQuiet(samples) else samples
-            val input = RecognizerInput.padWithSilence(raised, trailingSilence)
-            stream.acceptWaveform(input, AudioDecode.TARGET_SAMPLE_RATE)
-            recognizer.decode(stream)
-            recognizer.getResult(stream).text
-        } finally {
-            stream.release()
-        }
+    private fun decodeOnce(recognizer: BatchEngine, samples: FloatArray): String {
+        // A quiet piece of a recording that is loud overall is raised on its own; then the tail of
+        // silence that gives a length-budgeted decoder room. Both are no-ops for most models.
+        val raised = if (raisesQuietAudio) RecognizerInput.raiseQuiet(samples) else samples
+        return recognizer.decode(RecognizerInput.padWithSilence(raised, trailingSilence))
     }
 
     /**
@@ -318,7 +314,7 @@ class LocalTranscriptionProvider(
      * to a single pass if the VAD detects no speech at all.
      */
     private fun transcribeSegmented(
-        recognizer: OfflineRecognizer,
+        recognizer: BatchEngine,
         vadFile: File,
         samples: FloatArray,
     ): String {
@@ -362,7 +358,7 @@ class LocalTranscriptionProvider(
         return parts.toString().trim().ifBlank { decodeOnce(recognizer, samples) }
     }
 
-    private fun drainSegments(vad: Vad, recognizer: OfflineRecognizer, out: StringBuilder) {
+    private fun drainSegments(vad: Vad, recognizer: BatchEngine, out: StringBuilder) {
         while (!vad.empty()) {
             appendDecoded(recognizer, vad.front().samples, out)
             vad.pop()
@@ -374,7 +370,7 @@ class LocalTranscriptionProvider(
      * short, but gap-less continuous speech can still produce one past the limit — and without this cap
      * sherpa-onnx silently drops everything beyond a Whisper decode's 30 s (the original bug).
      */
-    private fun appendDecoded(recognizer: OfflineRecognizer, samples: FloatArray, out: StringBuilder) {
+    private fun appendDecoded(recognizer: BatchEngine, samples: FloatArray, out: StringBuilder) {
         var offset = 0
         while (offset < samples.size) {
             checkDeadline()
@@ -406,6 +402,9 @@ class LocalTranscriptionProvider(
          */
         const val MODEL = "model.onnx"
 
+        /** The weights our own GigaAM engine maps into memory, see [GigaamEngine]. */
+        const val WEIGHTS = "weights.gamc"
+
         /**
          * Optional joiner for transducer models (e.g. NeMo Parakeet, issue #154). Its presence in a model
          * directory is what makes [RecognizerCache] build a transducer recognizer instead of a Whisper one.
@@ -433,7 +432,7 @@ class LocalTranscriptionProvider(
          */
         private fun requiredFiles(modelId: String): List<String> =
             LocalModelCatalog.byId(modelId)?.files
-                ?.map { it.destName }?.filter { it != VAD }?.distinct()
+                ?.filterNot { it.installOnly }?.map { it.destName }?.filter { it != VAD }?.distinct()
                 ?: listOf(ENCODER, DECODER, TOKENS)
 
         /** True if [modelId] has all required files present on disk. */
@@ -478,13 +477,13 @@ class LocalTranscriptionProvider(
 }
 
 /**
- * Process-wide cache of the single most-recently-used [OfflineRecognizer]. Building one loads the model
+ * Process-wide cache of the single most-recently-used [BatchEngine]. Building one loads the model
  * into native memory (~1s+ for Whisper tiny), so we keep it alive between transcriptions and only rebuild
  * when the model directory changes. Access is serialized; the app transcribes one clip at a time.
  */
 private object RecognizerCache {
     private var key: String? = null
-    private var recognizer: OfflineRecognizer? = null
+    private var recognizer: BatchEngine? = null
     /** The id of the model [recognizer] was built from, as reported in [LocalTranscriptionProvider.residentModels]. */
     private var modelId: String? = null
 
@@ -502,7 +501,7 @@ private object RecognizerCache {
     private var idleFuture: ScheduledFuture<*>? = null
 
     @Synchronized
-    fun acquire(modelDir: File, numThreads: Int, language: String): OfflineRecognizer {
+    fun acquire(modelDir: File, numThreads: Int, language: String): BatchEngine {
         // In use again → cancel any pending idle unload.
         idleFuture?.cancel(false)
         idleFuture = null
@@ -520,14 +519,20 @@ private object RecognizerCache {
         // key (switching the input language rebuilds the recognizer; ~1s). A transducer decodes the audio
         // as-is and ignores the language, and Dolphin's config has no language field at all, so it stays
         // out of the key for those — otherwise switching languages would throw the model away for nothing.
-        val languageless = kind == LocalModelKind.NEMO_TRANSDUCER || kind == LocalModelKind.DOLPHIN
+        val languageless = kind == LocalModelKind.NEMO_TRANSDUCER || kind == LocalModelKind.DOLPHIN ||
+            kind == LocalModelKind.GIGAAM_NATIVE
         val cacheKey = modelDir.absolutePath + "|" + (if (languageless) "" else language)
         val existing = recognizer
         val rec = if (existing != null && cacheKey == key) {
             existing
         } else {
             freeNow()
-            buildRecognizer(encoder, decoder, tokens, joiner, model, kind, numThreads, language).also {
+            val built = if (kind == LocalModelKind.GIGAAM_NATIVE) {
+                GigaamEngine(File(modelDir, LocalTranscriptionProvider.WEIGHTS), tokens)
+            } else {
+                SherpaEngine(buildRecognizer(encoder, decoder, tokens, joiner, model, kind, numThreads, language))
+            }
+            built.also {
                 recognizer = it
                 key = cacheKey
                 modelId = modelDir.name
@@ -662,6 +667,7 @@ private object RecognizerCache {
                 tokens = tokens.absolutePath,
                 numThreads = numThreads,
             )
+            LocalModelKind.GIGAAM_NATIVE -> error("not a sherpa-onnx model")
             LocalModelKind.WHISPER -> OfflineModelConfig(
                 whisper = OfflineWhisperModelConfig(
                     encoder = encoder.absolutePath,

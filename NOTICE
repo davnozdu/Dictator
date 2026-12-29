@@ -5,7 +5,12 @@ Dictator is a modified version of Dictate Keyboard by DevEmperor
 (https://github.com/DevEmperor/DictateKeyboard). It is not made, endorsed or
 supported by the author of Dictate Keyboard. The files were changed: features
 were removed, the name, package and icon replaced; the git history lists every
-change. The notice of Dictate Keyboard follows, unchanged.
+change. The notice of Dictate Keyboard follows; only GigaAM-Dev was added to its
+list of speech models.
+
+The GigaAM engine in app/src/main/cpp/gigaam comes from LLM-dict
+(https://github.com/davnozdu/LLM-dict), Copyright (c) 2026 davnozdu, MIT License,
+see the LICENSE file there.
 
 ================================================================================
 
@@ -59,6 +64,8 @@ except where noted below.
     NVIDIA Canary 180M Flash — https://huggingface.co/nvidia/canary-180m-flash
     (CC-BY-4.0)
     GigaAM v2 and v3 Russian — https://github.com/salute-developers/GigaAM (MIT)
+    GigaAM-Dev — https://huggingface.co/alesha-pro/GigaAM-Dev-GGUF (MIT), a fine-tune of
+    GigaAM v4; ONNX export: https://huggingface.co/Valeriy-P/gigaam-dev-onnx (MIT)
     Dolphin base (40 Eastern languages) — Copyright DataoceanAI and Tsinghua
     University — https://github.com/DataoceanAI/Dolphin (Apache-2.0). Only the
     CTC branch is exported.

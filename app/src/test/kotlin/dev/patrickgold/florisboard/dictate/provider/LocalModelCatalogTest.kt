@@ -73,6 +73,10 @@ class LocalModelCatalogTest {
                         "${spec.id} is a transducer and needs encoder, decoder and joiner",
                     )
                 }
+                LocalModelKind.GIGAAM_NATIVE -> assertTrue(
+                    LocalTranscriptionProvider.WEIGHTS in files && encoder !in files && model !in files,
+                    "${spec.id} needs the weights of our own engine and no ONNX model",
+                )
                 // SenseVoice (#262) and Dolphin (#406): one file, no encoder/decoder pair at all.
                 LocalModelKind.SENSE_VOICE, LocalModelKind.DOLPHIN -> {
                     assertTrue(model in files, "${spec.id} needs its single model file")
@@ -328,6 +332,7 @@ class LocalModelCatalogTest {
             assertTrue(spec.maxSegmentSeconds <= 28, "${spec.id} would run into Whisper's 30 s window")
         }
         // GigaAM: "applicable for audio only up to 25 seconds". The app used to feed it 29.
+        assertTrue(LocalModelCatalog.GIGAAM_DEV_RU_EN.maxSegmentSeconds <= 23)
         assertTrue(LocalModelCatalog.GIGAAM_V4_RU_EN.maxSegmentSeconds <= 23)
         assertTrue(LocalModelCatalog.GIGAAM_V3_RU.maxSegmentSeconds <= 23)
         assertTrue(LocalModelCatalog.GIGAAM_V2_RU.maxSegmentSeconds <= 23)

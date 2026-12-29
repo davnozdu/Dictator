@@ -87,6 +87,10 @@ One-shot models — these transcribe after you stop speaking:
     https://huggingface.co/nvidia/canary-180m-flash
   - GigaAM v2 and v3 Russian, GigaAM v4 Russian and English — © Salute Devices / GigaChat Team, MIT License.
     https://github.com/salute-developers/GigaAM
+  - GigaAM-Dev — a fine-tune of GigaAM v4 for the names of software and tools, © alesha-pro, MIT License.
+    https://huggingface.co/alesha-pro/GigaAM-Dev-GGUF
+    ONNX export by Valeriy-P (MIT), https://huggingface.co/Valeriy-P/gigaam-dev-onnx ; the weights are
+    put into the format of Dictator's own engine on the phone.
   - Dolphin base (40 Eastern languages: Hindi, Arabic, Persian, Thai, Vietnamese, Indonesian,
     Bengali, Tamil, Urdu and more) — © DataoceanAI and Tsinghua University, Apache-2.0.
     https://github.com/DataoceanAI/Dolphin

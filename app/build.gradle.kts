@@ -94,6 +94,14 @@ configure<ApplicationExtension> {
         }
     }
 
+    // The GigaAM engine, the only native code built here; sherpa-onnx comes ready-made.
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = tools.versions.cmake.get()
+        }
+    }
+
     bundle {
         language {
             // We disable language split because FlorisBoard does not use
