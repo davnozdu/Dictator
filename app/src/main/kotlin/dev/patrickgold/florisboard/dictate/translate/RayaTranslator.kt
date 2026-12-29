@@ -98,14 +98,14 @@ object RayaTranslator {
 
     /** Loads the model, so that it is ready by the time something is typed. `null`: all is well. */
     suspend fun warm(context: Context): Trouble? {
-        val line = connect(context) ?: return Trouble.NO_RAYA
+        val line = connect(context) ?: return missing(context)
         val state = request(line, HELLO, HELLO_TIMEOUT_MS) { putBoolean("warm", true) } ?: return Trouble.BROKEN
         return if (state.getBoolean("ready")) null else Trouble.NO_MODEL
     }
 
     /** [from]: `null` when the text itself has to tell; then [hint] is the guess for one too short for it. */
     suspend fun translate(context: Context, text: String, from: String?, hint: String?, to: String): Result {
-        val line = connect(context) ?: return Result.Failed(Trouble.NO_RAYA)
+        val line = connect(context) ?: return Result.Failed(missing(context))
         val answer = request(line, TRANSLATE, TIMEOUT_MS) {
             putString("text", text)
             putString("to", to)
@@ -178,6 +178,15 @@ object RayaTranslator {
         }
     }
 
+    private val service = Intent().setClassName(APP, "$APP.translate.TranslatorService")
+
+    /** Why there is no connection: no Raya, or one from before she translated; or the phone does not let it be made. */
+    private fun missing(context: Context): Trouble {
+        val there = Raya.available(context) &&
+            runCatching { context.packageManager.resolveService(service, 0) }.getOrNull() != null
+        return if (there) Trouble.BROKEN else Trouble.NO_RAYA
+    }
+
     private fun connect(context: Context): Line? {
         leaving?.cancel()
         val app = context.applicationContext
@@ -187,12 +196,9 @@ object RayaTranslator {
         if (!Raya.available(app)) return null
         val fresh = Line()
         val bound = runCatching {
-            app.bindService(
-                Intent().setClassName(APP, "$APP.translate.TranslatorService"), fresh, Context.BIND_AUTO_CREATE,
-            )
+            app.bindService(service, fresh, Context.BIND_AUTO_CREATE)
         }.getOrDefault(false)
         if (!bound) {
-            // An older Raya has no translator.
             runCatching { app.unbindService(fresh) }
             return null
         }

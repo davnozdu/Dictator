@@ -4,7 +4,7 @@
     <string name="translate_raya__hint">Пишите или диктуйте, перевод встанет в поле</string>
     <string name="translate_raya__detect">Определить</string>
     <string name="translate_raya__swap">Поменять языки местами</string>
-    <string name="translate_raya__no_raya">Переводит Рая, а её нет на этом телефоне</string>
+    <string name="translate_raya__no_raya">Переводит Рая: её здесь нет или она старая</string>
     <string name="translate_raya__get">Установить</string>
     <string name="translate_raya__no_model">Переводчик ещё не скачан</string>
     <string name="translate_raya__open">Скачать</string>

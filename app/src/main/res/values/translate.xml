@@ -4,7 +4,7 @@
     <string name="translate_raya__hint">Type or dictate, and it is translated</string>
     <string name="translate_raya__detect">Detect</string>
     <string name="translate_raya__swap">Swap languages</string>
-    <string name="translate_raya__no_raya">Raya translates, and she is not on this phone</string>
+    <string name="translate_raya__no_raya">Raya translates, and she is not on this phone or needs an update</string>
     <string name="translate_raya__get">Install</string>
     <string name="translate_raya__no_model">The translator is not downloaded yet</string>
     <string name="translate_raya__open">Download</string>
