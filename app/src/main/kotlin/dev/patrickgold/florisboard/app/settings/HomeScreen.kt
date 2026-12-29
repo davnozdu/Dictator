@@ -40,7 +40,6 @@ import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -284,13 +283,6 @@ fun HomeScreen() = FlorisScreen {
                 title = stringRes(R.string.settings__media__title),
                 summary = stringRes(R.string.settings__home__media_summary),
                 onClick = { navController.navigate(Routes.Settings.Media) },
-            )
-            // With the other tools the Smartbar opens (issue #424): it is one, and not a dictation feature.
-            Preference(
-                icon = Icons.Outlined.Translate,
-                title = stringRes(R.string.settings__translation__title),
-                summary = stringRes(R.string.settings__home__translation_summary),
-                onClick = { navController.navigate(Routes.Settings.Translation) },
             )
             Preference(
                 icon = Icons.Default.Extension,

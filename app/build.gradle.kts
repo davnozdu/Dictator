@@ -68,7 +68,7 @@ configure<ApplicationExtension> {
     }
 
     defaultConfig {
-        applicationId = "net.devemperor.dictate"
+        applicationId = "io.github.davnozdu.dictator"
         minSdk = projectMinSdk.toInt()
         targetSdk = projectTargetSdk.toInt()
         versionCode = projectVersionCode.toInt()
@@ -76,15 +76,9 @@ configure<ApplicationExtension> {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // sherpa-onnx on-device STT (issue #104): ship the ABIs the vendored native libs cover —
-        // arm64-v8a (modern phones), armeabi-v7a (older 32-bit devices) and x86_64.
-        //
-        // x86_64 exists for emulators rather than for hardware: without it Play reports the app as
-        // incompatible on every emulator image, which rules out rehearsing a purchase on a throwaway
-        // account. Real users pay nothing for it — the bundle is split per architecture, so a phone
-        // only ever downloads the libraries it can run. See tools/fetch-sherpa-onnx.sh.
+        // Dictator runs on 64-bit ARM phones only, so nothing else is fetched, built or shipped.
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            abiFilters += listOf("arm64-v8a")
         }
 
         buildConfigField("String", "BUILD_COMMIT_HASH", "\"${getGitCommitHash().get()}\"")
@@ -103,6 +97,12 @@ configure<ApplicationExtension> {
             // request to download the language resources for a specific locale.
             enableSplit = false
         }
+    }
+
+    // The interface languages. The other values-* folders stay in the source, where the author keeps changing
+    // them, and are left out of the APK here; that way a merge from upstream has nothing to conflict with.
+    androidResources {
+        localeFilters += listOf("en", "ru", "cs")
     }
 
     buildFeatures {
@@ -291,9 +291,6 @@ dependencies {
     implementation(projects.lib.dictateCore)
     implementation(projects.lib.compose)
 
-    // Wearable Data Layer: settings sync + tethered transcription with the Wear OS app (#106).
-    implementation(libs.play.services.wearable)
-    implementation(libs.kotlinx.coroutines.play.services)
     implementation(projects.lib.kotlin)
     implementation(projects.lib.snygg)
 
@@ -320,7 +317,7 @@ val verifySherpaOnnxLibs by tasks.registering {
         // Must match the abiFilters above. A missing ABI here would not fail the build — it would
         // produce a split for that architecture carrying no sherpa-onnx at all, which installs
         // happily and then dies the first time on-device transcription or the VAD is touched.
-        for (abi in listOf("arm64-v8a", "armeabi-v7a", "x86_64")) {
+        for (abi in listOf("arm64-v8a")) {
             add(projectDir.file("src/main/jniLibs/$abi/libonnxruntime.so").asFile)
             add(projectDir.file("src/main/jniLibs/$abi/libonnxruntime4j_jni.so").asFile)
             add(projectDir.file("src/main/jniLibs/$abi/libsherpa-onnx-jni.so").asFile)
@@ -338,21 +335,6 @@ val verifySherpaOnnxLibs by tasks.registering {
     }
 }
 tasks.named("preBuild").configure { dependsOn(verifySherpaOnnxLibs) }
-
-// On-device translation (issue #424): libdictate_bergamot.so is built from Mozilla's sources by
-// tools/bergamot/build-android.sh and not committed. arm64 only: Marian's x86 path does not compile
-// against the NDK (faiss finds no SSE headers) and 32-bit ARM is untried. On those the translate bar
-// says the device is not supported, so a missing arm64 build is the one that must stop the build —
-// otherwise it ships a feature that cannot run on any phone at all.
-val verifyBergamotLib by tasks.registering {
-    val library = layout.projectDirectory.file("src/main/jniLibs/arm64-v8a/libdictate_bergamot.so").asFile
-    doLast {
-        if (!library.exists()) {
-            throw GradleException("Missing libdictate_bergamot.so for arm64-v8a.\n\nRun:  tools/bergamot/build-android.sh")
-        }
-    }
-}
-tasks.named("preBuild").configure { dependsOn(verifyBergamotLib) }
 
 fun getGitCommitHash(short: Boolean = false): Provider<String> {
     if (!File(".git").exists()) {

@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="app_name">Dictate</string>
+    <string name="app_name">Dictator</string>
 
     <string name="key__phone_pause" comment="Label for the Pause key in the telephone keyboard layout">Pause</string>
     <string name="key__phone_wait" comment="Label for the Wait key in the telephone keyboard layout">Wait</string>
@@ -94,9 +94,9 @@
     <string name="sticker__copied_to_clipboard" comment="Toast when the target app refuses images and the sticker is copied instead">This app does not accept stickers — copied to clipboard, long-press to paste</string>
     <string name="sticker__insert_failed" comment="Toast when a sticker could not be inserted or copied">Couldn\'t insert the sticker</string>
     <string name="prefs__media__sticker_add" comment="Preference title, opens a picker to copy images into the sticker folder">Add stickers</string>
-    <string name="prefs__media__sticker_add__summary" comment="Preference summary; mentions the share sheet as the other way in">Copy images into the folder. You can also share an image to Dictate from any app.</string>
+    <string name="prefs__media__sticker_add__summary" comment="Preference summary; mentions the share sheet as the other way in">Copy images into the folder. You can also share an image to Dictator from any app.</string>
     <string name="prefs__media__sticker_import_whatsapp" comment="Preference title, opens the picker at WhatsApp\'s sticker folder">Fetch from WhatsApp</string>
-    <string name="prefs__media__sticker_import_whatsapp__summary" comment="Preference summary explaining what other apps allow">Opens the file picker at WhatsApp\'s sticker folder. Keyboards such as Samsung\'s keep their stickers where no other app may read them — share those to Dictate instead.</string>
+    <string name="prefs__media__sticker_import_whatsapp__summary" comment="Preference summary explaining what other apps allow">Opens the file picker at WhatsApp\'s sticker folder. Keyboards such as Samsung\'s keep their stickers where no other app may read them — share those to Dictator instead.</string>
     <string name="sticker__import_share_label" comment="Label of the app in the Android share sheet">Save as sticker</string>
     <string name="sticker__import_added" comment="Toast after importing; {n} is the number of stickers added">{n} added</string>
     <string name="sticker__import_duplicate" comment="Toast part; {n} images were already in the folder">{n} already there</string>
@@ -126,7 +126,7 @@
     <string name="sticker__source_downloads" comment="Entry in the list of places to fetch stickers from">Downloads</string>
     <string name="sticker__source_pictures" comment="Entry in the list of places to fetch stickers from">Pictures</string>
     <string name="sticker__source_dcim" comment="Entry in the list of places to fetch stickers from">Camera</string>
-    <string name="sticker__source_hint" comment="Note under the list; explains why some apps are missing from it">These are starting points, not guarantees — if a folder is not there, the picker opens as usual. Apps that keep their stickers to themselves, such as the Samsung keyboard, can only be shared to Dictate.</string>
+    <string name="sticker__source_hint" comment="Note under the list; explains why some apps are missing from it">These are starting points, not guarantees — if a folder is not there, the picker opens as usual. Apps that keep their stickers to themselves, such as the Samsung keyboard, can only be shared to Dictator.</string>
     <string name="sticker__import_progress" comment="Preference title while copying; {done} of {total} files handled">Copying {done} of {total}</string>
     <string name="sticker__import_cancel" comment="Preference summary while copying; tapping stops it">Tap to stop. What has been copied stays.</string>
     <string name="sticker__refused_declares_nothing" comment="Toast when the target app accepts no rich content at all. What to do comes first: a toast shows two lines, so whatever does not fit is cut off at the end">Copied — long-press to paste. This app takes no images from the keyboard.</string>
@@ -317,9 +317,9 @@
     <string name="settings__search__placeholder" comment="Placeholder in the settings search field">Search settings…</string>
     <string name="settings__search__recent" comment="Header above recently used search terms">Recent searches</string>
     <string name="settings__search__clear_recent" comment="Button to clear the recent searches">Clear recent searches</string>
-    <string name="dictate__settings_unreadable_card" comment="Red card on the settings home screen, shown after the app could not read its settings file at start and started with the defaults. Tapping it offers to restore the old file.">Your settings could not be read, so Dictate started with its defaults. Tap here to bring them back.</string>
+    <string name="dictate__settings_unreadable_card" comment="Red card on the settings home screen, shown after the app could not read its settings file at start and started with the defaults. Tapping it offers to restore the old file.">Your settings could not be read, so Dictator started with its defaults. Tap here to bring them back.</string>
     <string name="dictate__settings_unreadable_title" comment="Title of the dialog offering to restore the settings that could not be read. One line of about 18 characters at most; it is cut off beyond that.">Restore settings?</string>
-    <string name="dictate__settings_unreadable_message" comment="Body of that dialog. The buttons are Restore, Delete and Cancel; use the same words as those buttons.">When Dictate started, it could not read its settings file. It kept the file untouched and started with the defaults. Restore brings back your providers, keys, prompts and settings as they were. Delete removes the old file.</string>
+    <string name="dictate__settings_unreadable_message" comment="Body of that dialog. The buttons are Restore, Delete and Cancel; use the same words as those buttons.">When Dictator started, it could not read its settings file. It kept the file untouched and started with the defaults. Restore brings back your providers, keys, prompts and settings as they were. Delete removes the old file.</string>
     <string name="dictate__settings_restore_failed" comment="Toast when restoring the settings file failed because it still cannot be read">The old settings still cannot be read.</string>
     <string name="settings__search__popular" comment="Header above a small list of popular settings shortcuts">Popular</string>
     <string name="settings__search__no_results" comment="Shown when a settings search returns nothing">No settings found</string>
@@ -797,15 +797,15 @@
 
     <string name="settings__dictionary__title" comment="Title of the User dictionaries screen">User dictionaries</string>
     <string name="settings__dictionary__summary" comment="Line under the User dictionaries row on the Typing page">Your own and learned words</string>
-    <string name="settings__dictionary__group_dictate" comment="Group heading on the User dictionaries screen: the dictionary that belongs to this app">In Dictate</string>
+    <string name="settings__dictionary__group_dictate" comment="Group heading on the User dictionaries screen: the dictionary that belongs to this app">In Dictator</string>
     <string name="settings__dictionary__group_android" comment="Group heading on the User dictionaries screen: the dictionary in Android\'s own settings, which every keyboard can use">In Android</string>
     <string name="pref__dictionary__enable_system_user_dictionary__label" comment="Preference title">Use Android\'s dictionary</string>
     <string name="pref__dictionary__enable_system_user_dictionary__summary" comment="Preference summary">Suggests the words other keyboards use too</string>
     <string name="pref__dictionary__manage_system_user_dictionary__label" comment="Preference title">Edit Android\'s dictionary</string>
     <string name="pref__dictionary__manage_system_user_dictionary__summary" comment="Preference summary">View, add and remove words</string>
-    <string name="pref__dictionary__enable_internal_user_dictionary__label" comment="Preference title">Use Dictate\'s dictionary</string>
+    <string name="pref__dictionary__enable_internal_user_dictionary__label" comment="Preference title">Use Dictator\'s dictionary</string>
     <string name="pref__dictionary__enable_internal_user_dictionary__summary" comment="Preference summary">Suggests the words you have added</string>
-    <string name="pref__dictionary__manage_floris_user_dictionary__label" comment="Preference title">Edit Dictate\'s dictionary</string>
+    <string name="pref__dictionary__manage_floris_user_dictionary__label" comment="Preference title">Edit Dictator\'s dictionary</string>
     <string name="pref__dictionary__manage_floris_user_dictionary__summary" comment="Preference summary">View, add and remove words</string>
     <string name="pref__dictionary__learn_typed_words__label" comment="Preference title for automatic word learning">Learn words as you type</string>
     <string name="pref__dictionary__learn_typed_words__summary" comment="Preference summary for automatic word learning">Remember names and terms no dictionary knows. Stays on this device.</string>
@@ -834,7 +834,7 @@
     <string name="settings__learned__how_it_works" comment="Explanation shown at the top of the learned words screen">A word is only remembered once it looks deliberate rather than mistyped. It is suggested from the second time you type it, and added to your dictionary at the third — from then on autocorrect leaves it alone.\n\nEverything stays on this device. Nothing is learned in incognito mode, in password fields, or from dictation — only from what you actually typed.</string>
     <string name="suggestion__forgot_word" comment="Toast after forgetting a learned word. The placeholder inserts the word.">Forgot “{word}”</string>
 
-    <string name="settings__udm__title_floris" comment="Title of the User Dictionary Manager activity for internal">Dictate\'s dictionary</string>
+    <string name="settings__udm__title_floris" comment="Title of the User Dictionary Manager activity for internal">Dictator\'s dictionary</string>
     <string name="settings__udm__title_system" comment="Title of the User Dictionary Manager activity for system">Android\'s dictionary</string>
     <string name="settings__udm__no_words_in_dictionary" comment="String to show if no words are present in the dictionary">This user dictionary does not contain any words.</string>
     <string name="settings__udm__word_summary_freq" comment="Summary label for a word entry. The decimal placeholder inserts the frequency for the word it summarizes.">Frequency: {freq}</string>
@@ -942,11 +942,11 @@
     <string name="apptour__intro_body">Here’s what’s new in Dictate 5.0 — the highlights in under a minute. Tap “Try it” on any page to jump straight to that setting.</string>
     <string name="apptour__glide_eyebrow">Keyboard</string>
     <string name="apptour__glide_title">Swipe to type</string>
-    <string name="apptour__glide_body">Slide your finger from key to key and Dictate turns the path into whole words. Each language brings its own dictionary that downloads on demand — switch it on under Gestures.</string>
+    <string name="apptour__glide_body">Slide your finger from key to key and Dictator turns the path into whole words. Each language brings its own dictionary that downloads on demand — switch it on under Gestures.</string>
     <string name="apptour__glide_cta">Set up glide typing</string>
     <string name="apptour__suggestions_eyebrow">Keyboard</string>
     <string name="apptour__suggestions_title">Autocorrect &amp; suggestions</string>
-    <string name="apptour__suggestions_body">As you type, Dictate suggests fitting words and quietly fixes typos. The word you actually typed stays in the suggestion bar, so a single tap undoes any correction.</string>
+    <string name="apptour__suggestions_body">As you type, Dictator suggests fitting words and quietly fixes typos. The word you actually typed stays in the suggestion bar, so a single tap undoes any correction.</string>
     <string name="apptour__suggestions_cta">Adjust suggestions</string>
     <string name="apptour__realtime_eyebrow">Transcription</string>
     <string name="apptour__realtime_title">Real-time transcription</string>
@@ -980,16 +980,16 @@
     <string name="apptour51__continue_to" comment="Button bridging from one tour to the next; {version} is e.g. 5.1">Continue to {version}</string>
     <string name="apptour51__intro_eyebrow">Version 5.1</string>
     <string name="apptour51__intro_title">What’s new in 5.1</string>
-    <string name="apptour51__intro_body">Dictate has grown a lot since 5.0. Here are the highlights of 5.1 — tap “Try it” on any page to jump straight to that feature.</string>
+    <string name="apptour51__intro_body">Dictator has grown a lot since 5.0. Here are the highlights of 5.1 — tap “Try it” on any page to jump straight to that feature.</string>
     <string name="apptour51__history_eyebrow">Transcription</string>
     <string name="apptour51__history_title">Transcription history</string>
     <string name="apptour51__history_body">Every dictation is now kept in a searchable history. Re-insert any past transcript with a tap, replay the original audio, re-transcribe it, or pin the ones you reuse most. A dedicated screen lets you manage everything, including how long audio recordings are retained.</string>
     <string name="apptour51__longform_eyebrow">Transcription</string>
     <string name="apptour51__longform_title">Long-form dictation</string>
-    <string name="apptour51__longform_body">Speak for as long as you like. Long recordings are automatically split into segments and transcribed in the background while you keep going, so you get your text sooner and never run into a length limit. Cut a segment yourself, or let Dictate detect natural pauses.</string>
+    <string name="apptour51__longform_body">Speak for as long as you like. Long recordings are automatically split into segments and transcribed in the background while you keep going, so you get your text sooner and never run into a length limit. Cut a segment yourself, or let Dictator detect natural pauses.</string>
     <string name="apptour51__gif_eyebrow">Keyboard</string>
     <string name="apptour51__gif_title">GIF search</string>
-    <string name="apptour51__gif_body">Find and send GIFs without ever leaving Dictate. Open the GIF panel, search for anything, and drop it straight into your chat — a fast, Gboard-style picker built right in.</string>
+    <string name="apptour51__gif_body">Find and send GIFs without ever leaving Dictator. Open the GIF panel, search for anything, and drop it straight into your chat — a fast, Gboard-style picker built right in.</string>
     <string name="apptour51__classic_eyebrow">Classic layout</string>
     <string name="apptour51__classic_title">Classic layout, reworked</string>
     <string name="apptour51__classic_body">The keyboard-free dictation screen got a big upgrade: a freely arrangeable action row you build by drag &amp; drop, long-form recording controls, one or two prompt rows, an always-available backspace, a character popup on the Enter key, and an optional second “switch keyboard” button for easier one-handed use.</string>
@@ -1004,15 +1004,15 @@
     <string name="apptour51__more_body">Plenty of smaller upgrades too: choose the active transcription language in settings, the stop button now truly cancels a running request, a show/hide toggle for API keys, and multilingual typing without cross-language autocorrect — plus many fixes across the classic layout, the number pad and beyond.</string>
     <string name="apptour51__outro_eyebrow">That’s 5.1</string>
     <string name="apptour51__outro_title">Enjoy the update</string>
-    <string name="apptour51__outro_body">Thanks for using Dictate! If it helps you every day, a small donation keeps the project going. You can revisit any of these tours anytime under Settings › About.</string>
+    <string name="apptour51__outro_body">Thanks for using Dictator! If it helps you every day, a small donation keeps the project going. You can revisit any of these tours anytime under Settings › About.</string>
     <!-- What's new tour 5.2 -->
     <string name="apptour52__cta_try" comment="Button on a 5.2 tour page to jump straight to that feature">Try it</string>
     <string name="apptour52__intro_eyebrow">Dictate 5.2</string>
     <string name="apptour52__intro_title">Dictate everywhere</string>
-    <string name="apptour52__intro_body">This release takes Dictate beyond its own keyboard: use it as your phone\'s voice input, run a spoken command from anywhere, and let it clean up long dictations for you. Here\'s what\'s new.</string>
+    <string name="apptour52__intro_body">This release takes Dictator beyond its own keyboard: use it as your phone\'s voice input, run a spoken command from anywhere, and let it clean up long dictations for you. Here\'s what\'s new.</string>
     <string name="apptour52__voiceinput_eyebrow">System-wide voice input</string>
-    <string name="apptour52__voiceinput_title">Use Dictate from any keyboard</string>
-    <string name="apptour52__voiceinput_body">Dictate now registers as a system voice input, so the mic key in other keyboards and apps can transcribe through Dictate — with your provider, your prompts and your on-device models. Enable “Dictate voice input” in your keyboard list and pick it as your voice input method. (Gboard keeps its mic tied to Google, so use a keyboard that honours the system setting.)</string>
+    <string name="apptour52__voiceinput_title">Use Dictator from any keyboard</string>
+    <string name="apptour52__voiceinput_body">Dictator now registers as a system voice input, so the mic key in other keyboards and apps can transcribe through Dictator — with your provider, your prompts and your on-device models. Enable “Dictator voice input” in your keyboard list and pick it as your voice input method. (Gboard keeps its mic tied to Google, so use a keyboard that honours the system setting.)</string>
     <string name="apptour52__liveprompt_eyebrow">Freeform voice command</string>
     <string name="apptour52__liveprompt_title">Tell the AI what to do — anywhere</string>
     <string name="apptour52__liveprompt_body">Press and hold the floating button to open its menu, then tap “Live prompt” and just say what you want: “write a polite decline for tomorrow\'s meeting”, “translate the text above to Spanish”. Selected text is used as context; with nothing selected the AI writes from scratch.</string>
@@ -1024,7 +1024,7 @@
     <string name="apptour52__trim_body">Thinking mid-sentence? Silences longer than a couple of seconds are now cut out before the audio is sent — every spoken word is kept, but the dead air is gone. Shorter uploads mean less waiting and lower cost.</string>
     <string name="apptour52__paragraphs_eyebrow">Readable long dictations</string>
     <string name="apptour52__paragraphs_title">Automatic paragraphs</string>
-    <string name="apptour52__paragraphs_body">Long dictations no longer arrive as one wall of text. Set a word count and Dictate starts a new paragraph at the next sentence end — deterministic, and only for plain transcripts, so AI-formatted text is never second-guessed.</string>
+    <string name="apptour52__paragraphs_body">Long dictations no longer arrive as one wall of text. Set a word count and Dictator starts a new paragraph at the next sentence end — deterministic, and only for plain transcripts, so AI-formatted text is never second-guessed.</string>
     <string name="apptour52__smartturn_eyebrow">Smarter long-form</string>
     <string name="apptour52__smartturn_title">Cuts at finished thoughts</string>
     <string name="apptour52__smartturn_body">Long-form dictation can now use the on-device Smart Turn v3 model to decide when you have actually finished a thought, instead of cutting at every pause. Optional and downloaded on demand.</string>
@@ -1040,7 +1040,7 @@
     <string name="apptour53__intro_body">This release is about the two things you do most: talking to your phone and typing on it. Both got faster, and both got better at staying out of your way.</string>
     <string name="apptour53__pushtotalk_eyebrow">Push to talk</string>
     <string name="apptour53__pushtotalk_title">Hold the mic, release to send</string>
-    <string name="apptour53__pushtotalk_body">Like a voice message: hold the mic key and talk, let go and it is sent. Slide left to throw the recording away, or drag up to lock it hands-free. A quick tap still works the way it always did. Turn it on in the Dictate settings.</string>
+    <string name="apptour53__pushtotalk_body">Like a voice message: hold the mic key and talk, let go and it is sent. Slide left to throw the recording away, or drag up to lock it hands-free. A quick tap still works the way it always did. Turn it on in the Dictator settings.</string>
     <string name="apptour53__autocorrect_eyebrow">Autocorrect, rebuilt</string>
     <string name="apptour53__autocorrect_title">It reads your fingers, not your typos</string>
     <string name="apptour53__autocorrect_body">Corrections are now decided from where you actually touched the keys, searching the likely words as you go, instead of guessing from the finished word. On our test set it went from 88% correct to 98% — the difference shows up most on fast, sloppy typing.</string>
@@ -1058,7 +1058,7 @@
     <string name="apptour53__prediction_body">The suggestion strip now offers what usually comes next, learned from how you write. And any word you long-press can be added to your dictionary, so your names and jargon stop being corrected.</string>
     <string name="apptour53__ownserver_eyebrow">Your own server</string>
     <string name="apptour53__ownserver_title">Self-hosted, now with live transcription</string>
-    <string name="apptour53__ownserver_body">A server of your own can drive live transcription too, if it speaks the OpenAI realtime protocol. And if it sits in front of a machine that sleeps, Dictate can wake it early so the first request is not stuck waiting for it to boot.</string>
+    <string name="apptour53__ownserver_body">A server of your own can drive live transcription too, if it speaks the OpenAI realtime protocol. And if it sits in front of a machine that sleeps, Dictator can wake it early so the first request is not stuck waiting for it to boot.</string>
     <string name="apptour53__outro_eyebrow">That\'s 5.3</string>
     <string name="apptour53__outro_title">Happy dictating</string>
     <string name="apptour53__outro_body">Plus plenty of smaller things: every provider now carries its own logo, the recording indicator can be still, pulsing or voice-reactive, prompt output can keep the original transcript beside it, and paragraphs stop breaking after abbreviations. You can revisit any tour under Settings › About.</string>
@@ -1090,7 +1090,7 @@
     <string name="apptour60__more_body">Holding stop takes back a transcription that is hanging. The floating button no longer reports a success it could not verify, and goes down with the screen. Glide typing now knows the words you added yourself. And the crash right after updating is fixed.</string>
     <string name="apptour60__outro_eyebrow">That is 6.0</string>
     <string name="apptour60__outro_title">Have fun with it</string>
-    <string name="apptour60__outro_body">Whichever way you use Dictate — your own key, your own server, a model on the device, or credit — nothing about the other ways has changed. You can revisit any tour under Settings › About.</string>
+    <string name="apptour60__outro_body">Whichever way you use Dictator — your own key, your own server, a model on the device, or credit — nothing about the other ways has changed. You can revisit any tour under Settings › About.</string>
     <string name="apptour61__cta_try" comment="Button on a what\'s-new page that opens the settings screen for the feature just described">Try it</string>
     <string name="apptour61__art_folder" comment="Folder name shown on the sticker-grid illustration; a plausible folder someone would point the keyboard at">Stickers</string>
     <string name="apptour61__art_share" comment="Label on the share-sheet card in the illustration, above the app name">Share with</string>
@@ -1098,13 +1098,13 @@
     <string name="apptour61__art_fixed" comment="The correction of apptour61__art_typed, shown replacing it in the illustration">the</string>
     <string name="apptour61__intro_eyebrow">Dictate 6.1</string>
     <string name="apptour61__intro_title">Stickers, voice messages, and an autocorrect that catches the typo</string>
-    <string name="apptour61__intro_body">Point the keyboard at a folder of your own stickers, share a voice message straight to Dictate to find out what it says, and get an autocorrect that finally sees the mistake it was built not to see.</string>
+    <string name="apptour61__intro_body">Point the keyboard at a folder of your own stickers, share a voice message straight to Dictator to find out what it says, and get an autocorrect that finally sees the mistake it was built not to see.</string>
     <string name="apptour61__stickers_eyebrow">New: your own stickers</string>
     <string name="apptour61__stickers_title">A folder on your phone, on the keyboard</string>
-    <string name="apptour61__stickers_body">Point Dictate at any folder and its pictures become stickers — subfolders turn into tabs, with favourites and recents of their own. Add one from any app through the share sheet, delete one without leaving the keyboard. What a chat app will actually accept is not what it says it accepts, so each sticker is brought into shape once on the way in and simply sent from there.</string>
-    <string name="apptour61__share_eyebrow">New: share to Dictate</string>
+    <string name="apptour61__stickers_body">Point Dictator at any folder and its pictures become stickers — subfolders turn into tabs, with favourites and recents of their own. Add one from any app through the share sheet, delete one without leaving the keyboard. What a chat app will actually accept is not what it says it accepts, so each sticker is brought into shape once on the way in and simply sent from there.</string>
+    <string name="apptour61__share_eyebrow">New: share to Dictator</string>
     <string name="apptour61__share_title">Find out what that voice message says</string>
-    <string name="apptour61__share_body">Dictate now appears in the share sheet for audio and video. Share a voice message to it and a screen opens that starts transcribing by itself — no field to find, no button to press. The transcript is searchable, and long recordings are handled in pieces instead of being turned away.</string>
+    <string name="apptour61__share_body">Dictator now appears in the share sheet for audio and video. Share a voice message to it and a screen opens that starts transcribing by itself — no field to find, no button to press. The transcript is searchable, and long recordings are handled in pieces instead of being turned away.</string>
     <string name="apptour61__autocorrect_eyebrow">Autocorrect</string>
     <string name="apptour61__autocorrect_title">The typo it was built not to see</string>
     <string name="apptour61__autocorrect_body">The rule deciding whether a word could be corrected let through a finger that slid most of the way to the next key — but never one that landed on it squarely, which is the ordinary typo. That is fixed, and how eagerly it corrects is now yours to set. The word space is about to take is marked in your accent colour, and backspace right after a correction gives back exactly what you typed.</string>
@@ -1154,7 +1154,7 @@
     <string name="apptour62__gestures_body">Hold the symbol key, slide onto the character you want and let go: it is inserted and the letters are back, without switching in and out. Swiping up on the space bar now reaches the line above, not just the word before it. And the gap between the keys can be set across a range you can actually see.</string>
     <string name="apptour62__export_eyebrow">New: dictations as files</string>
     <string name="apptour62__export_title">Every dictation into a folder you choose</string>
-    <string name="apptour62__export_body">Pick a folder once and every finished dictation is also written into it as a plain text file, the moment it is done. Whatever watches that folder — a notes app, a sync tool, your backup — gets your transcripts without Dictate having to learn its language.</string>
+    <string name="apptour62__export_body">Pick a folder once and every finished dictation is also written into it as a plain text file, the moment it is done. Whatever watches that folder — a notes app, a sync tool, your backup — gets your transcripts without Dictator having to learn its language.</string>
     <string name="apptour62__more_eyebrow">Also</string>
     <string name="apptour62__more_title">A lot of small things</string>
     <string name="apptour62__more_body">Suggestions now look at the two words before the cursor in every language, not just in English. A backup can be made without your API keys, so it can be passed on safely. Azure\'s own transcription models are reachable, choosing a model for offline use now switches to the offline engine as well, and every request has a time limit that fits the wait. Dictations appear in the history the moment they are sent, imports say which step they are on and can be cancelled, and text lands more reliably in the apps that were fussy about it.</string>
@@ -1167,7 +1167,7 @@
     <string name="apptour63__intro_body">Point the camera at printed text and it lands in the field. The cursor, the selection and the clipboard finally share one panel. Any Smartbar button can carry a second action under a long press. And offline dictation has models that actually fit on a phone.</string>
     <string name="apptour63__scan_eyebrow">New: scan text</string>
     <string name="apptour63__scan_title">Printed text, straight into the field</string>
-    <string name="apptour63__scan_body">An IBAN off a letter, a serial number off a box, an address off a parcel: point the camera at it and the text arrives where you were typing, instead of being read out and typed again. It is recognised on this device — nothing is uploaded and no provider is involved. Dictate never asks for the camera permission either: the system camera takes the photo and hands back that one picture, which is deleted as soon as it has been read.</string>
+    <string name="apptour63__scan_body">An IBAN off a letter, a serial number off a box, an address off a parcel: point the camera at it and the text arrives where you were typing, instead of being read out and typed again. It is recognised on this device — nothing is uploaded and no provider is involved. Dictator never asks for the camera permission either: the system camera takes the photo and hands back that one picture, which is deleted as soon as it has been read.</string>
     <string name="apptour63__editing_eyebrow">New: editing panel</string>
     <string name="apptour63__editing_title">Cursor, selection and clipboard in one place</string>
     <string name="apptour63__editing_body">All of it existed already, spread across eleven keys you had to know were there. Now it is one panel: move by character, word or line, select, copy, paste, undo. Holding a key repeats it instead of asking for eleven taps. And the number pad can be asked for by name now, rather than only being stumbled into by a gesture nobody had bound.</string>
@@ -1205,7 +1205,7 @@
     <string name="apptour64__command_body">Choose a word under Rewording — “Jarvis”, say. A dictation that starts with it runs as a live prompt: on the selected text, or as a question when nothing is selected. Only the first word counts, so a sentence that merely mentions it is written as usual. Automatic prompts also work as intended now: they always get the dictation they run on, and one that is only [text in brackets] is added to the end as written instead of going to the model.</string>
     <string name="apptour64__privacy_eyebrow">Privacy and security</string>
     <string name="apptour64__privacy_title">The whole app, checked</string>
-    <string name="apptour64__privacy_body">Every part of Dictate was reviewed for privacy and security, and what turned up is fixed. A dictation into a password or PIN field stays out of the history, now also through the floating button. Android’s cloud backup only takes your API keys end-to-end encrypted. And “Trust user certificates” is now set per provider account rather than for all of them at once.</string>
+    <string name="apptour64__privacy_body">Every part of Dictator was reviewed for privacy and security, and what turned up is fixed. A dictation into a password or PIN field stays out of the history, now also through the floating button. Android’s cloud backup only takes your API keys end-to-end encrypted. And “Trust user certificates” is now set per provider account rather than for all of them at once.</string>
     <string name="apptour64__more_eyebrow">Also</string>
     <string name="apptour64__more_title">Everything else in 6.4</string>
     <string name="apptour64__more_body">The smaller changes, for anyone who wants the details. Skip ahead if you don’t.</string>
@@ -1253,8 +1253,8 @@
     <string name="apptour65__more_dictation_midsentence">A dictation into the middle of a sentence starts with a small letter and leaves its full stop off, and names keep their capital.</string>
     <string name="apptour65__more_dictation_fullstop">New switch under Output: leave off the full stop when a dictation is a single sentence.</string>
     <string name="apptour65__more_dictation_ondevice">On-device transcription loads its model while you are still speaking, so the text comes sooner after you stop.</string>
-    <string name="apptour65__more_dictation_share">A recording shared to Dictate gets its own language choice, remembered for next time.</string>
-    <string name="apptour65__more_dictation_voiceinput">As Android’s voice input, Dictate is found on phones in any language, answers every app that asks, and stays clear of a button navigation bar.</string>
+    <string name="apptour65__more_dictation_share">A recording shared to Dictator gets its own language choice, remembered for next time.</string>
+    <string name="apptour65__more_dictation_voiceinput">As Android’s voice input, Dictator is found on phones in any language, answers every app that asks, and stays clear of a button navigation bar.</string>
     <string name="apptour65__more_providers" comment="Heading of a group of small changes on the what\'s-new page">Providers</string>
     <string name="apptour65__more_providers_reasoning">Reasoning effort is now set in each provider, offering only the values its model accepts. A choice you had made moves to the nearest one.</string>
     <string name="apptour65__more_providers_luna" comment="GPT-6 Luna and GPT-4 are model names">OpenAI rewords with GPT-6 Luna by default, as OpenAI switches the GPT-4 models off in January.</string>
@@ -1276,10 +1276,10 @@
     <string name="apptour65__more_settings_backup">A backup can include your API keys, locked with a password. Restoring merges without doubling anything and erases only what you ticked.</string>
     <string name="apptour65__more_settings_prompts">Saved prompts move with Android’s own backup and phone-to-phone transfer.</string>
     <string name="apptour65__more_settings_help">A Help row on the settings home screen opens the new user guide.</string>
-    <string name="apptour65__more_settings_chinese">Dictate is now available in Traditional Chinese (Taiwan), thanks to a contributor.</string>
+    <string name="apptour65__more_settings_chinese">Dictator is now available in Traditional Chinese (Taiwan), thanks to a contributor.</string>
     <string name="apptour65__sayova_eyebrow">From the developer of Dictate</string>
     <string name="apptour65__sayova_title" comment="SayOVA is an app name and stays as it is">SayOVA: an AI assistant on your watch</string>
-    <string name="apptour65__sayova_body" comment="SayOVA is an app name; Wear OS, Google Gemini and OpenAI are product names">Talk to Google Gemini or OpenAI straight from your Wear OS watch: speak naturally, interrupt whenever you like, and read along as it answers. SayOVA interprets between 21 languages, sets timers, saves notes and prepares messages on your phone. Like Dictate, it runs on your own API key, without an account.</string>
+    <string name="apptour65__sayova_body" comment="SayOVA is an app name; Wear OS, Google Gemini and OpenAI are product names">Talk to Google Gemini or OpenAI straight from your Wear OS watch: speak naturally, interrupt whenever you like, and read along as it answers. SayOVA interprets between 21 languages, sets timers, saves notes and prepares messages on your phone. Like Dictator, it runs on your own API key, without an account.</string>
     <string name="apptour65__outro_eyebrow">That is 6.5</string>
     <string name="apptour65__outro_title">Steadier, wherever you dictate</string>
     <string name="apptour65__outro_body">Fluid Speech Pro works without a connection, the fallback steps in when your server is away, and everything still runs the way you set it up — your own key, your own server, or a model on the device. You can revisit any tour under Settings › About.</string>
@@ -1288,11 +1288,11 @@
     <string name="about__repository__summary" comment="Preference summary">Source code, discussions, issues and info</string>
     <string name="about__based_on_floris__title" comment="Preference title crediting the upstream project Dictate is forked from">Based on FlorisBoard</string>
     <string name="about__based_on_floris__summary" comment="Preference summary crediting the upstream project">A fork of FlorisBoard by Patrick Goldinger and contributors, Apache 2.0. Tap to open it.</string>
-    <string name="about__made_by" comment="Personal signature shown under the app name in the About header" translatable="false">Made with ❤️ by DevEmperor\nSoli deo gloria ✝️</string>
+    <string name="about__made_by" comment="Personal signature shown under the app name in the About header" translatable="false">Built from Dictate by DevEmperor\nand FlorisBoard by Patrick Goldinger</string>
     <string name="about__feedback__title" comment="Preference title">Feedback &amp; support</string>
     <string name="about__feedback__summary" comment="Preference summary">Send an email with questions, bugs or ideas</string>
     <string name="about__feedback__email" translatable="false">contact@devemperor.net</string>
-    <string name="about__feedback__subject" comment="Default subject line of the feedback email" translatable="false">Dictate Feedback</string>
+    <string name="about__feedback__subject" comment="Default subject line of the feedback email" translatable="false">Dictator Feedback</string>
     <string name="about__privacy_policy__title" comment="Preference title">Privacy policy</string>
     <string name="about__privacy_policy__summary" comment="Preference summary">The privacy policy for this project</string>
     <string name="about__project_license__title" comment="Preference title">Project license</string>
@@ -1312,14 +1312,14 @@
 
     <!-- Setup, page 1: what this is, and the microphone permission -->
     <string name="setup__welcome__title" comment="Headline of the first setup page">Speak instead of typing</string>
-    <string name="setup__welcome__text" comment="Text of the first setup page">Dictate turns your voice into text, in every app: right on your phone without internet, or with an online service. You choose in a moment.</string>
+    <string name="setup__welcome__text" comment="Text of the first setup page">Dictator turns your voice into text, in every app: right on your phone without internet, or with an online service. You choose in a moment.</string>
     <string name="setup__welcome__btn" comment="Button that starts the setup; Android then asks for the microphone">Let\'s go</string>
     <string name="setup__welcome__mic_blocked" comment="Shown when Android no longer shows its permission dialog. The word in quotes is the entry Permissions in Android\'s app info">Android no longer asks about the microphone. Tap “Permissions” in the app settings and allow it there.</string>
     <string name="setup__welcome__without_mic_btn" comment="Button to continue the setup without granting the microphone">Continue without microphone</string>
 
     <!-- Setup, page 2: on the phone, credit or a key of the user's own. All three are fully supported, and the
          wording must not push towards any of them. -->
-    <string name="setup__provider__title">Choose how Dictate transcribes</string>
+    <string name="setup__provider__title">Choose how Dictator transcribes</string>
     <string name="setup__choose__text" comment="Above the three ways to transcribe: on the phone, Dictate Cloud, own provider">All of them work in every app, and you can switch at any time.</string>
     <string name="setup__provider__choice_local_title">On your device, offline</string>
     <string name="setup__choose__phone_body" comment="Below the title On your device, offline. {model} is languages and size, e.g. German · 137 MB">Free and without an account, and your voice never leaves the phone. Rewording texts only works online. Downloads once: {model}</string>
@@ -1328,7 +1328,7 @@
     <string name="setup__provider__choice_own_title">Use your own AI provider</string>
     <string name="setup__choose__own_body" comment="Below the title Use your own AI provider">Online, with a key from Groq, OpenAI, Google and others. You pay the provider directly, and Groq is free up to a daily limit. Takes about two minutes.</string>
     <string name="setup__provider__choice_server_title">Your own server</string>
-    <string name="setup__provider__choice_server_body">Point Dictate at a speech server you run yourself, or any OpenAI-compatible endpoint.</string>
+    <string name="setup__provider__choice_server_body">Point Dictator at a speech server you run yourself, or any OpenAI-compatible endpoint.</string>
 
     <!-- Setup, page 3: the user dictates the first sentence -->
     <string name="setup__try__title" comment="Headline of the setup page with the first dictation">Try it out</string>
@@ -1370,7 +1370,7 @@
     <string name="setup__provider__local_download_btn">Download model</string>
     <string name="setup__provider__local_use_btn" comment="Button on an on-device model that is already downloaded">Use this model</string>
     <string name="setup__provider__local_all_models">Show all models</string>
-    <string name="setup__provider__what_is_key">An API key is like a personal password that lets Dictate use the service for you. Creating one is free and takes about two minutes.</string>
+    <string name="setup__provider__what_is_key">An API key is like a personal password that lets Dictator use the service for you. Creating one is free and takes about two minutes.</string>
     <string name="setup__provider__recommended">We recommend <b>Groq</b> — it\'s fast, and free for a limited number of dictations a day.</string>
     <string name="setup__provider__steps_groq">1. Tap the button below to open Groq.\n2. Sign in with Google or your email address.\n3. Tap “Create API Key”, give it any name, and confirm.\n4. Copy the key (it begins with “gsk_”).\n5. Come back here and tap “Paste API key” below.</string>
     <string name="setup__provider__steps_generic">1. Tap the button below to open {provider}.\n2. Create an account if you don\'t have one yet.\n3. Create a new API key and copy it.\n4. Come back here and tap “Paste API key” below.</string>
@@ -1390,11 +1390,11 @@
     <string name="setup__finish__almost_title" comment="Headline of the last setup page while something is still missing">Almost done</string>
     <string name="setup__finish__try_text" comment="Above a text field on the last setup page">Try it right here: tap the field, then the microphone on the keyboard.</string>
     <string name="setup__finish__field_hint" comment="Placeholder in the text field on the last setup page">Dictate or type something</string>
-    <string name="setup__finish__downloading_text" comment="Last setup page while the speech model still downloads">The speech model is still downloading. You can use Dictate already, and dictation works as soon as the model is there.</string>
-    <string name="setup__finish__missing_text" comment="Last setup page when speech recognition was skipped">Dictate has no speech recognition yet, so its microphone cannot write anything.</string>
+    <string name="setup__finish__downloading_text" comment="Last setup page while the speech model still downloads">The speech model is still downloading. You can use Dictator already, and dictation works as soon as the model is there.</string>
+    <string name="setup__finish__missing_text" comment="Last setup page when speech recognition was skipped">Dictator has no speech recognition yet, so its microphone cannot write anything.</string>
     <string name="setup__finish__missing_btn" comment="Button that goes back to setting up speech recognition">Set up speech recognition</string>
-    <string name="setup__finish_up__finish_btn">Start using Dictate</string>
-    <string name="setup__finish__notifications_note" comment="Small print below the button that ends the setup">Android then asks about notifications. Dictate shows one while it downloads a model and while the floating button records.</string>
+    <string name="setup__finish_up__finish_btn">Start using Dictator</string>
+    <string name="setup__finish__notifications_note" comment="Small print below the button that ends the setup">Android then asks about notifications. Dictator shows one while it downloads a model and while the floating button records.</string>
     <string name="setup__finish__options_title" comment="Small heading above optional extras on the last setup page">More, if you like</string>
     <string name="setup__finish__model_title" comment="Optional extra on the last setup page">A more accurate speech model</string>
     <string name="setup__finish__model_body" comment="{model} is languages and size, e.g. 25 languages · 729 MB">Also on your phone and without running costs, but a bigger download: {model}</string>
@@ -1464,7 +1464,7 @@
     <string name="backup_and_restore__restore__encrypted">This backup archive is protected with a password. Enter it to see what the archive contains.</string>
     <string name="backup_and_restore__restore__unlock">Unlock</string>
     <string name="backup_and_restore__restore__wrong_password">Wrong password</string>
-    <string name="backup_and_restore__restore__encrypted_unreadable">This archive cannot be opened. It is damaged, or it was made by a newer version of Dictate.</string>
+    <string name="backup_and_restore__restore__encrypted_unreadable">This archive cannot be opened. It is damaged, or it was made by a newer version of Dictator.</string>
     <string name="backup_and_restore__restore__metadata_error_invalid_metadata">This backup archive contains invalid metadata. Either it has been corrupted or poorly modified. Restoring from this archive is not possible, please select another one.</string>
     <string name="backup_and_restore__restore__metadata_error_nothing_to_restore">This backup archive does not contain any files to restore, please select another one.</string>
     <string name="backup_and_restore__restore__mode">Restore mode</string>
@@ -1474,19 +1474,19 @@
     <string name="backup_and_restore__restore__failure">Failed to restore data: {error_message}</string>
 
     <!-- Crash Dialog strings -->
-    <string name="crash_dialog__title" comment="Title of crash dialog">Dictate error report</string>
-    <string name="crash_dialog__description" comment="Description of crash dialog">Sorry for the inconvenience, but Dictate has crashed due to an unexpected error.</string>
-    <string name="crash_dialog__report_instructions" comment="Issue tracker report instructions for the crash dialog. The %s placeholder is the name of the crash report template and always in English/LTR.">If you wish to report this error, first check out the issue tracker on GitHub if your crash has not already been reported.\nIf it hasn\'t, copy the generated crash log and open a new issue. Use the \"%s\" template and fill out the description, the steps to reproduce, and paste the generated crash log at the end. This helps in making Dictate better and more stable for everyone. Thank you!</string>
+    <string name="crash_dialog__title" comment="Title of crash dialog">Dictator error report</string>
+    <string name="crash_dialog__description" comment="Description of crash dialog">Sorry for the inconvenience, but Dictator has crashed due to an unexpected error.</string>
+    <string name="crash_dialog__report_instructions" comment="Issue tracker report instructions for the crash dialog. The %s placeholder is the name of the crash report template and always in English/LTR.">If you wish to report this error, first check out the issue tracker on GitHub if your crash has not already been reported.\nIf it hasn\'t, copy the generated crash log and open a new issue. Use the \"%s\" template and fill out the description, the steps to reproduce, and paste the generated crash log at the end. This helps in making Dictator better and more stable for everyone. Thank you!</string>
     <string name="crash_dialog__bug_report_template" comment="Name of the template to use in the GitHub issue tracker (is always in English)" translatable="false">Crash report</string>
     <string name="crash_dialog__copy_to_clipboard" comment="Label of Copy to clipboard button in crash dialog">Copy to system clipboard</string>
     <string name="crash_dialog__copy_to_clipboard_success" comment="Label of Copy to clipboard success message in crash dialog">Copied to system clipboard</string>
     <string name="crash_dialog__copy_to_clipboard_failure" comment="Label of Copy to clipboard failure message in crash dialog">Cannot copy to system clipboard: Clipboard manager instance not found</string>
     <string name="crash_dialog__open_issue_tracker" comment="Label of Open issue tracker button in crash dialog">Open issue tracker (github.com)</string>
     <string name="crash_dialog__close" comment="Label of Close button in crash dialog">Close</string>
-    <string name="crash_notification_channel__title" comment="Title of crash notification channel">Dictate error reports</string>
-    <string name="crash_once_notification__title" comment="Title of the notification for a single crash">Dictate has stopped working…</string>
+    <string name="crash_notification_channel__title" comment="Title of crash notification channel">Dictator error reports</string>
+    <string name="crash_once_notification__title" comment="Title of the notification for a single crash">Dictator has stopped working…</string>
     <string name="crash_once_notification__body" comment="Body of the notification for a single crash">Tap to view error details</string>
-    <string name="crash_multiple_notification__title" comment="Title of the notification for consecutive crashes">Dictate seems to stop working repeatedly…</string>
+    <string name="crash_multiple_notification__title" comment="Title of the notification for consecutive crashes">Dictator seems to stop working repeatedly…</string>
     <string name="crash_multiple_notification__body" comment="Body of the notification for consecutive crashes">Falling back to previous keyboard to stop infinite crash loop. Tap to view error details</string>
 
 
@@ -1530,7 +1530,7 @@
     <string name="pref__clipboard__sync_to_system_clipboard__label">Sync to system clipboard</string>
     <string name="pref__clipboard__group_clipboard_suggestion__label">Clipboard suggestions</string>
     <string name="pref__clipboard__group_copy_paste__label" comment="Preference group title: what happens to text while it is copied or pasted">Copying and pasting</string>
-    <string name="pref__clipboard__group_internal__label" comment="Preference group title: a clipboard of its own inside this app, apart from Android\'s">Dictate\'s own clipboard</string>
+    <string name="pref__clipboard__group_internal__label" comment="Preference group title: a clipboard of its own inside this app, apart from Android\'s">Dictator\'s own clipboard</string>
     <string name="pref__clipboard__strip_tracking_params__label" comment="Preference title">Remove tracking from links</string>
     <string name="pref__clipboard__strip_tracking_params__summary" comment="Preference summary">Strips utm_, si, fbclid and the like when pasting</string>
     <string name="pref__clipboard__trim_on_copy__label" comment="Preference title, keep short">Trim when copying</string>
@@ -1995,9 +1995,9 @@
     <!-- Strings for the Dictate AI voice features (panel, settings, onboarding). -->
 
     <!-- Dictate floating button / accessibility service (issue #88) -->
-    <string name="dictate__accessibility_service_label" comment="Name of the Dictate accessibility service, shown in the system accessibility settings list">Dictate floating button</string>
+    <string name="dictate__accessibility_service_label" comment="Name of the Dictate accessibility service, shown in the system accessibility settings list">Dictator floating button</string>
     <string name="dictate__accessibility_service_summary" comment="Short one-line summary of the accessibility service in the system settings">Show a floating button to dictate into any text field.</string>
-    <string name="dictate__accessibility_service_description" comment="Full disclosure shown in the system accessibility settings explaining what the service does and why">Dictate uses this service to power the floating dictation button. When enabled, it detects when a text field is focused in any app — so the button can appear — and inserts your transcribed speech into that field. Dictate only reads the focused field to place your text at the cursor; it does not collect, store or share other screen content.</string>
+    <string name="dictate__accessibility_service_description" comment="Full disclosure shown in the system accessibility settings explaining what the service does and why">Dictator uses this service to power the floating dictation button. When enabled, it detects when a text field is focused in any app — so the button can appear — and inserts your transcribed speech into that field. Dictator only reads the focused field to place your text at the cursor; it does not collect, store or share other screen content.</string>
     <string name="dictate__overlay_notification_channel" comment="Name of the notification channel for the floating-button recording notification">Floating dictation button</string>
     <string name="dictate__overlay_notification_recording" comment="Text of the ongoing notification shown while the floating button is recording">Recording — tap the floating button to transcribe</string>
     <string name="dictate__overlay_notification_working" comment="Text shown in the notification while the floating-button dictation is being transcribed">Transcribing…</string>
@@ -2011,21 +2011,21 @@
     <string name="dictate__floating_button_service_disabled" comment="Status when the accessibility service is off">Not enabled yet · tap to set up</string>
     <string name="dictate__floating_button_service_not_running" comment="Status when the accessibility service is switched on in the system settings but Android does not run it (after a force-stop or a crash); switching it off and on starts it again">On, but not running · tap, then turn it off and on again</string>
     <string name="dictate__floating_button_disclosure_title" comment="Title of the prominent-disclosure dialog before enabling the accessibility service">Enable the floating button</string>
-    <string name="dictate__floating_button_disclosure_message" comment="Prominent disclosure shown before sending the user to the accessibility settings">To show the floating button, Dictate needs the accessibility service. It detects when a text field is focused in any app — so the button can appear — and inserts your transcribed speech into that field. Dictate only reads the focused field to place your text; it does not collect, store or share other screen content.\n\nOn the next screen, find “Dictate floating button” and turn it on.</string>
+    <string name="dictate__floating_button_disclosure_message" comment="Prominent disclosure shown before sending the user to the accessibility settings">To show the floating button, Dictator needs the accessibility service. It detects when a text field is focused in any app — so the button can appear — and inserts your transcribed speech into that field. Dictator only reads the focused field to place your text; it does not collect, store or share other screen content.\n\nOn the next screen, find “Dictator floating button” and turn it on.</string>
     <string name="dictate__floating_button_disclosure_continue" comment="Confirm button that opens the system accessibility settings">Open settings</string>
     <string name="dictate__floating_button_mic_title" comment="Row to grant the microphone permission for the floating button">Microphone access</string>
     <string name="dictate__floating_button_mic_summary" comment="Summary of the microphone row when the permission is missing">Required to record your voice · tap to grant</string>
     <string name="dictate__floating_button_show_when_title" comment="Setting title: in which situation the floating dictation button appears; opens a list of three choices">When to show</string>
     <string name="dictate__floating_button_show_when_field" comment="Choice: the floating button appears as soon as a text field is focused, even before any keyboard opens">As soon as a text field is selected</string>
     <string name="dictate__floating_button_show_when_keyboard" comment="Choice: the floating button appears only while an on-screen keyboard (any keyboard) is open">Only while a keyboard is open</string>
-    <string name="dictate__floating_button_show_when_dictate_keyboard" comment="Choice: like “as soon as a text field is selected”, and also while the Dictate keyboard itself is open (normally hidden then, as it has its own mic key)">Also with the Dictate keyboard</string>    <string name="dictate__floating_button_apps_title" comment="Row that opens the per-app visibility screen for the floating button">App visibility</string>
+    <string name="dictate__floating_button_show_when_dictate_keyboard" comment="Choice: like “as soon as a text field is selected”, and also while the Dictate keyboard itself is open (normally hidden then, as it has its own mic key)">Also with the Dictator keyboard</string>    <string name="dictate__floating_button_apps_title" comment="Row that opens the per-app visibility screen for the floating button">App visibility</string>
     <string name="dictate__floating_button_apps_summary_all" comment="Summary of the app-visibility row when no filter is set">In every app</string>
     <string name="dictate__floating_button_apps_summary_only" comment="Summary of the app-visibility row in allow-list mode; {n} is the number of chosen apps">Only in {n} apps</string>
     <string name="dictate__floating_button_apps_summary_except" comment="Summary of the app-visibility row in block-list mode; {n} is the number of chosen apps">Everywhere except {n} apps</string>
     <string name="dictate__floating_button_apps_scope_all" comment="App-visibility mode: no filter">Every app</string>
     <string name="dictate__floating_button_apps_scope_only" comment="App-visibility mode: allow-list">Only the apps below</string>
     <string name="dictate__floating_button_apps_scope_except" comment="App-visibility mode: block-list">Every app except those below</string>
-    <string name="dictate__floating_button_apps_note" comment="Note explaining what the app filter does and does not hide">The button is never drawn over an app you leave out, and Dictate does not read its text fields. An app that objects to accessibility services as such will still notice the service is switched on.</string>
+    <string name="dictate__floating_button_apps_note" comment="Note explaining what the app filter does and does not hide">The button is never drawn over an app you leave out, and Dictator does not read its text fields. An app that objects to accessibility services as such will still notice the service is switched on.</string>
     <string name="dictate__floating_button_apps_list_title" comment="Header above the app list in the app-visibility screen">Apps</string>
     <string name="dictate__floating_button_apps_search" comment="Placeholder in the app-visibility search field">Search apps</string>
     <string name="dictate__floating_button_apps_none" comment="Shown when no installed app matches the search; {search_term} is what was typed">No app found for “{search_term}”</string>
@@ -2062,14 +2062,14 @@
     <string name="dictate__floating_button_copy_to_clipboard_summary_on" comment="Summary when copy-every-dictation is enabled">Keeps a copy to paste if inserting fails. Some phones show a notice.</string>
     <string name="dictate__floating_button_copy_to_clipboard_summary_off" comment="Summary when copy-every-dictation is disabled">Dictations are only inserted, not copied to the clipboard.</string>
     <string name="dictate__floating_button_menu_group" comment="Header above the switches that add entries to the menu opened by holding the floating button">Hold menu</string>
-    <string name="dictate__floating_button_menu_settings_title" comment="Menu entry and switch that opens the Dictate settings from the floating button">Dictate settings</string>
-    <string name="dictate__floating_button_no_prompts" comment="Toast when long-pressing the floating button but no rewording prompts exist">No rewording prompts yet — add some in Dictate settings.</string>
+    <string name="dictate__floating_button_menu_settings_title" comment="Menu entry and switch that opens the Dictate settings from the floating button">Dictator settings</string>
+    <string name="dictate__floating_button_no_prompts" comment="Toast when long-pressing the floating button but no rewording prompts exist">No rewording prompts yet — add some in Dictator settings.</string>
     <string name="dictate__floating_button_retry_hint" comment="Toast after a failed floating-button dictation whose recording was kept; %1$s is the error message. Tapping the button re-sends the recording.">%1$s — tap to retry</string>
     <string name="dictate__floating_button_badge_new" comment="Small 'New' badge on the floating-button settings entry. Keep very short.">New</string>
 
     <!-- Dictate input panel (IME) -->
     <string name="dictate__panel_title" comment="Title of the Dictate AI prompt panel inside the keyboard">AI prompts</string>
-    <string name="dictate__panel_no_prompts" comment="Shown in the prompt panel when no prompts exist yet">No prompts yet. Add some in the Dictate settings under Rewording.</string>
+    <string name="dictate__panel_no_prompts" comment="Shown in the prompt panel when no prompts exist yet">No prompts yet. Add some in the Dictator settings under Rewording.</string>
     <string name="dictate__legacy_record" comment="Label of the big record button in the classic dictation layout">Record</string>
     <string name="dictate__legacy_stop" comment="Label of the record button while recording, in the classic dictation layout">Stop</string>
     <string name="dictate__legacy_switch_keyboard" comment="Content description: switch to the previously used keyboard">Switch keyboard</string>
@@ -2134,8 +2134,8 @@
     <string name="dictate__voice_input_transcribing" comment="Status in the system voice-input popup while transcribing (issue #67)">Transcribing…</string>
     <string name="dictate__voice_input_stop" comment="Button in the system voice-input popup to stop recording and transcribe now (issue #67)">Done</string>
     <string name="dictate__voice_input_hint" comment="Subtle hint under the orb in the voice-input UI (issue #67)">Tap to send</string>
-    <string name="dictate__voice_ime_label" comment="Name of the Dictate voice input method shown in system keyboard settings (issue #67)">Dictate voice input</string>
-    <string name="dictate__error_no_api_key" comment="Error when no API key is configured">No API key set – configure it in the Dictate settings.</string>
+    <string name="dictate__voice_ime_label" comment="Name of the Dictate voice input method shown in system keyboard settings (issue #67)">Dictator voice input</string>
+    <string name="dictate__error_no_api_key" comment="Error when no API key is configured">No API key set – configure it in the Dictator settings.</string>
     <string name="dictate__error_no_rewording_model" comment="Error when a rewording is asked for but the rewording provider has no model chosen and no default of its own. %1$s is the provider's name, e.g. Mistral AI or Ollama.">Choose a rewording model for %1$s</string>
     <string name="dictate__error_transcription_failed" comment="Generic transcription failure">Transcription failed.</string>
     <string name="dictate__error_unknown" comment="Unknown transcription error">Unknown error during transcription.</string>
@@ -2196,14 +2196,14 @@
     <string name="smartbar__a11y_hide_more_actions" comment="Spoken by a screen reader for the Smartbar toggle while the second row of action buttons is open: tapping it closes that row">Hide more actions</string>
     <string name="dictate__action_yes" comment="Content description for the accept button of the rate/donate nudge">Yes</string>
     <string name="dictate__action_no" comment="Content description for the decline button of the rate/donate nudge">No, thanks</string>
-    <string name="dictate__promo_rate_message" comment="Smartbar nudge asking the user to rate the app after enough usage. Kept short: the Smartbar has room for two short lines at most.">Enjoying Dictate?</string>
-    <string name="dictate__promo_donate_message" comment="Smartbar nudge asking the user to donate after enough usage. Kept short: the Smartbar has room for two short lines at most.">Support Dictate?</string>
+    <string name="dictate__promo_rate_message" comment="Smartbar nudge asking the user to rate the app after enough usage. Kept short: the Smartbar has room for two short lines at most.">Enjoying Dictator?</string>
+    <string name="dictate__promo_donate_message" comment="Smartbar nudge asking the user to donate after enough usage. Kept short: the Smartbar has room for two short lines at most.">Support Dictator?</string>
     <string name="dictate__promo_rate_action" comment="Label of the accent pill button that opens the Play Store to rate the app">Rate</string>
     <string name="dictate__promo_donate_action" comment="Label of the accent pill button that opens PayPal to donate">Donate</string>
-    <string name="dictate__promo_changelog_message" comment="Smartbar nudge shown after an app update. Kept short: the Smartbar has room for two short lines at most.">Dictate was updated</string>
+    <string name="dictate__promo_changelog_message" comment="Smartbar nudge shown after an app update. Kept short: the Smartbar has room for two short lines at most.">Dictator was updated</string>
     <string name="dictate__promo_changelog_action" comment="Short label of the accent pill button that opens the app's What's new changelog dialog. Must stay short: it sits on one line beside the message.">Details</string>
-    <string name="dictate__promo_milestone_time" comment="Smartbar milestone nudge for saved time; %s is a duration. Keep short (two short lines at most).">Saved %s with Dictate! 🎉</string>
-    <string name="dictate__promo_milestone_count" comment="Smartbar milestone nudge for dictation count; %s is a number. Keep short (two short lines at most).">%s dictations with Dictate! 🎉</string>
+    <string name="dictate__promo_milestone_time" comment="Smartbar milestone nudge for saved time; %s is a duration. Keep short (two short lines at most).">Saved %s with Dictator! 🎉</string>
+    <string name="dictate__promo_milestone_count" comment="Smartbar milestone nudge for dictation count; %s is a number. Keep short (two short lines at most).">%s dictations with Dictator! 🎉</string>
     <string name="dictate__promo_milestone_action" comment="Short label of the accent pill that opens the statistics screen. Must stay short: it sits on one line beside the message.">Stats</string>
     <string name="dictate__promo_low_credit_message" comment="Smartbar nudge shown once when Dictate Cloud credit is nearly used up">Credit almost gone.</string>
     <string name="dictate__promo_low_credit_action" comment="Short label of the accent pill that opens Dictate Cloud. Must stay short: it sits on one line beside the message.">Top up</string>
@@ -2228,7 +2228,7 @@
     <string name="about__more_apps__sayova_requirements" comment="Small print under the SayOVA features on the More apps page">Needs a watch with Wear OS 3 or newer and a microphone, plus an API key from Google Gemini or OpenAI. Your provider bills the usage.</string>
 
     <!-- Dictate settings screen -->
-    <string name="dictate__title" comment="Title of the Dictate settings screen and home tile">Dictate</string>
+    <string name="dictate__title" comment="Title of the Dictate settings screen and home tile">Dictator</string>
     <string name="dictate__provider_title" comment="Label for the transcription provider selector">Transcription provider</string>
     <string name="dictate__provider__openai" translatable="false">OpenAI</string>
     <string name="dictate__provider__groq" translatable="false">Groq</string>
@@ -2331,7 +2331,7 @@
     <string name="dictate__cloud_title" comment="Title of the Dictate Cloud screen and the row linking to it">Dictate Cloud</string>
     <string name="dictate__cloud_row_summary_none" comment="Summary of the Dictate Cloud row when no credit account exists">Buy dictation credit — no API key needed</string>
     <string name="dictate__cloud_row_summary_balance" comment="Summary of the Dictate Cloud row when credit exists; {minutes} is a number">{minutes} minutes of credit left</string>
-    <string name="dictate__cloud_intro_title">Dictate without an API key</string>
+    <string name="dictate__cloud_intro_title">Dictator without an API key</string>
     <string name="dictate__cloud_intro_body">Buy credit here and start dictating right away: no account, no API key, no subscription. It never expires. A minute of dictation costs a minute, a rewording about 7 seconds.</string>
     <string name="dictate__cloud_intro_alternative">Your own key from a provider works just as well. Several are free.</string>
     <string name="dictate__cloud_use_own_provider_btn">Use my own provider instead</string>
@@ -2347,7 +2347,7 @@
     <string name="dictate__cloud_shop_unavailable">The credit packs can\'t be shown here. Usually that means the app wasn\'t installed from Google Play, or no Play account is signed in on this device. Your own API key works either way.</string>
     <string name="dictate__cloud_activate_title">Credit is ready</string>
     <string name="dictate__cloud_activate_body">You have credit, but dictation currently runs through a different provider. Switch whenever you like — nothing changes without you.</string>
-    <string name="dictate__cloud_activate_btn">Dictate through Dictate Cloud</string>
+    <string name="dictate__cloud_activate_btn">Dictator through Dictate Cloud</string>
     <string name="dictate__cloud_notice_purchased" comment="{minutes} is a number">{minutes} minutes added to your credit.</string>
     <string name="dictate__cloud_notice_pending">Your payment hasn\'t completed yet. The credit appears as soon as Google confirms it.</string>
     <string name="dictate__cloud_notice_not_redeemed">The payment went through, but the credit couldn\'t be fetched. Nothing is lost — open this screen again and it will be added.</string>
@@ -2399,7 +2399,7 @@
 
     <string name="dictate__wear_title" comment="Title of the Wear OS companion settings screen">Wear OS</string>
     <string name="dictate__wear_summary" comment="Summary of the Wear OS settings entry on the main Dictate screen">Options for dictating from a paired watch</string>
-    <string name="dictate__wear_install_title" comment="Title of the button that opens the Play Store to install the Wear OS app">Install Dictate on your watch</string>
+    <string name="dictate__wear_install_title" comment="Title of the button that opens the Play Store to install the Wear OS app">Install Dictator on your watch</string>
     <string name="dictate__wear_install_summary" comment="Summary explaining the install button opens the Play Store listing where a paired watch can be chosen">Opens the Play Store — on a paired Wear OS 3+ watch, pick your watch as the target.</string>
     <string name="dictate__wear_auto_rewording_title" comment="Title of the toggle that auto-rewords watch dictations">Auto-reword watch dictations</string>
     <string name="dictate__wear_auto_rewording_summary" comment="Short summary for the auto-rewording-on-watch toggle">Just like on the phone.</string>
@@ -2765,13 +2765,13 @@
     <string name="dictate__stats_reset_confirm_title" comment="Reset-statistics confirmation dialog title">Reset statistics?</string>
     <string name="dictate__stats_reset_confirm_msg" comment="Reset-statistics confirmation dialog message">This permanently clears all your dictation statistics and can\'t be undone.</string>
     <string name="dictate__stats_share" comment="Button to share your statistics">Share</string>
-    <string name="dictate__stats_share_text" comment="Shared text; %1$s time saved, %2$s dictations, %3$s words">I’ve saved %1$s with Dictate — %2$s dictations, %3$s words. 🎤</string>
+    <string name="dictate__stats_share_text" comment="Shared text; %1$s time saved, %2$s dictations, %3$s words">I’ve saved %1$s with Dictator — %2$s dictations, %3$s words. 🎤</string>
     <string name="dictate__stats_view" comment="Button that opens the statistics screen">View statistics</string>
     <string name="dictate__stats_milestones_title" comment="Toggle title for one-time milestone celebrations">Milestone celebrations</string>
     <string name="dictate__stats_milestones_summary" comment="Toggle summary for milestone celebrations">Celebrate once when you reach a saved-time or dictation milestone</string>
     <string name="dictate__stats_milestone_title" comment="Milestone celebration dialog title">Milestone reached 🎉</string>
-    <string name="dictate__stats_milestone_time" comment="Milestone dialog body for a saved-time milestone; %s is a duration">You’ve saved %s with Dictate — nice work!</string>
-    <string name="dictate__stats_milestone_count" comment="Milestone dialog body for a dictation-count milestone; %s is a number">You’ve reached %s dictations with Dictate!</string>
+    <string name="dictate__stats_milestone_time" comment="Milestone dialog body for a saved-time milestone; %s is a duration">You’ve saved %s with Dictator — nice work!</string>
+    <string name="dictate__stats_milestone_count" comment="Milestone dialog body for a dictation-count milestone; %s is a number">You’ve reached %s dictations with Dictator!</string>
     <string name="dictate__rewording_summary_on" comment="Summary when rewording is enabled">On – reword, translate and format with AI</string>
     <string name="dictate__rewording_summary_off" comment="Summary when rewording is disabled">Off</string>
     <string name="dictate__rewording_enabled_title" comment="Setting: master toggle for rewording">Enable rewording</string>
@@ -2789,7 +2789,7 @@
     <string name="dictate__command_word_summary" comment="Summary for the command word setting. {word} is the word the user picked.">Dictations starting with “{word}” run as a live prompt</string>
     <string name="dictate__command_word_placeholder" comment="Example command word shown in the empty input field">Jarvis</string>
     <string name="dictate__command_word_info_title" comment="Title of the info box explaining the command word">About the command word</string>
-    <string name="dictate__command_word_info_description" comment="Info box explaining what the command word does">Normally Dictate writes down what you say. With a command word set, a dictation that begins with it becomes an instruction instead: the word is removed and the rest is sent to the AI, together with the selected text if there is any.\n\n“Jarvis, make this more formal” rewrites the selection. “Jarvis, what is the capital of Japan” writes the answer into the field. It is the Live prompt button, reached by saying its name instead of tapping it.\n\nThe word only counts at the very start of a dictation and only as a whole word, so pick something you rarely begin a sentence with.</string>
+    <string name="dictate__command_word_info_description" comment="Info box explaining what the command word does">Normally Dictator writes down what you say. With a command word set, a dictation that begins with it becomes an instruction instead: the word is removed and the rest is sent to the AI, together with the selected text if there is any.\n\n“Jarvis, make this more formal” rewrites the selection. “Jarvis, what is the capital of Japan” writes the answer into the field. It is the Live prompt button, reached by saying its name instead of tapping it.\n\nThe word only counts at the very start of a dictation and only as a whole word, so pick something you rarely begin a sentence with.</string>
     <string name="dictate__auto_formatting_title" comment="Setting: turn spoken formatting cues into Markdown">Auto-formatting</string>
     <string name="dictate__auto_formatting_summary" comment="Summary for the auto-formatting setting">Turn spoken formatting cues into Markdown (headings, lists, …)</string>
     <string name="dictate__system_prompt_title" comment="Setting: base instruction sent with every rewording request">Rewording instruction</string>
@@ -2923,24 +2923,24 @@
 
     <!-- Dictate onboarding step -->
     <string name="dictate__setup_description" comment="Onboarding text inviting the user to set up Dictate">Set up your AI provider and API key so you can start dictating with the mic.</string>
-    <string name="dictate__setup_configure_btn" comment="Onboarding button opening the Dictate settings">Configure Dictate</string>
-    <string name="setup__grant_mic_permission__description" comment="Onboarding: ask for microphone permission for dictation">Dictate needs microphone access to record your voice for transcription.</string>
+    <string name="dictate__setup_configure_btn" comment="Onboarding button opening the Dictate settings">Configure Dictator</string>
+    <string name="setup__grant_mic_permission__description" comment="Onboarding: ask for microphone permission for dictation">Dictator needs microphone access to record your voice for transcription.</string>
     <string name="setup__grant_mic_permission__btn" comment="Onboarding button to grant the microphone permission">Grant microphone permission</string>
 
     <!-- ============================== Changelog ============================== -->
     <string name="changelog__dialog_title" comment="Title of the what's-new dialog shown after an update">What\'s new</string>
     <string name="changelog__view_all" comment="Button that opens the full changelog/releases page online">View all changes</string>
-    <string name="changelog__intro" comment="Brief intro line at the top of the what's-new dialog, before the per-version notes">Dictate has been updated. Here\'s what\'s new:</string>
+    <string name="changelog__intro" comment="Brief intro line at the top of the what's-new dialog, before the per-version notes">Dictator has been updated. Here\'s what\'s new:</string>
     <string name="changelog__version_header" comment="Header shown above one release's notes. {version} is e.g. 4.0.0">Version {version}</string>
-    <string name="changelog__donate" comment="Tappable invitation to donate, shown at the bottom of the what's-new dialog">Enjoying Dictate? Tap here to support development ♥</string>
+    <string name="changelog__donate" comment="Tappable invitation to donate, shown at the bottom of the what's-new dialog">Enjoying Dictator? Tap here to support development ♥</string>
     <!-- Per-release notes. To announce a new version, add a changelog__vX_Y_Z string here and a matching
          entry in DictateChangelog.kt. changelog__current holds the notes for the initial 4.0.0 release. -->
-    <string name="changelog__current" comment="What's-new text for the 4.0.0 release. One change per line.">• Brand-new keyboard: Dictate now ships as a full multi-language layout keyboard with a dedicated mic key that opens the voice panel.\n• Bring your own AI: pick any OpenAI-compatible provider and enter your API key under Settings → Dictate.\n• Smart formatting and rewording powered by your chosen model.\n• Your settings from the previous Dictate app are imported automatically.</string>
+    <string name="changelog__current" comment="What's-new text for the 4.0.0 release. One change per line.">• Brand-new keyboard: Dictator now ships as a full multi-language layout keyboard with a dedicated mic key that opens the voice panel.\n• Bring your own AI: pick any OpenAI-compatible provider and enter your API key under Settings → Dictator.\n• Smart formatting and rewording powered by your chosen model.\n• Your settings from the previous Dictator app are imported automatically.</string>
     <string name="changelog__v4_1_0" comment="What's-new text for the 4.1.0 release. One change per line.">• New: search emoji right from the keyboard.\n• New transcription provider: Soniox.\n• Re-insert your last dictation, and recover recordings interrupted when the keyboard closed.\n• The prompt bar now refreshes live — long-press a prompt to edit it.\n• The AI providers screen now shows both your active transcription and rewording providers.\n• Bigger, easier-to-hit record button.\n• Fixes: a support prompt could get stuck and block the bar in some languages; backup no longer fails when prompts, keyboard or theme are selected; saved API keys are kept when upgrading.</string>
     <string name="changelog__v5_0_0" comment="What\'s-new text for the 5.0.0 release. One change per line.">• NEW: Glide typing — swipe across the keys to type whole words, with per-language dictionaries that download on demand. 👆\n• NEW: Word suggestions &amp; autocorrect — typos get fixed automatically and the word you typed stays one tap away. ✨\n• NEW: Real-time transcription — watch your words appear as you speak, with OpenAI, Deepgram, Soniox, AssemblyAI and ElevenLabs. ⚡\n• NEW: Three more transcription providers — ElevenLabs Scribe, Deepgram and AssemblyAI. ☁️\n• NEW: Classic dictation layout — the keyboard-free voice screen from Dictate 3 is back, locked or just a swipe away. 🎙️\n• NEW: Community prompt library — browse and share rewording prompts. 📚\n• NEW: Dictation statistics with milestones. 📊\n• NEW: Offline model NVIDIA Parakeet, plus a silence filter that skips empty recordings. 📴\n• More: a steadier floating button, reasoning-effort control, haptic feedback, a new E-Reader theme and dozens of fixes. 🛠️</string>
-    <string name="changelog__v4_3_0" comment="What\'s-new text for the 4.3.0 release. One change per line.">• NEW: On-device transcription — dictate completely offline. No internet needed and nothing leaves your phone. Download a speech model once in Settings ▸ Dictate ▸ Providers. 📴\n• NEW: Wear OS keyboard — dictate straight from your watch, through your phone or fully on its own. ⌚\n• NEW: Find &amp; replace rules — automatically fix recurring words, names or phrases in every transcript. Set them up in Settings ▸ Dictate ▸ Custom mappings. 🔁\n• NEW: Single-call mode — let one capable AI model transcribe and format in a single request, faster and often cheaper. Turn it on per provider. ⚡\n• NEW: Smartbar actions to jump back to your previous keyboard or open the system keyboard picker. ⌨️\n• The keyboard\'s accent color now follows the color you pick in Settings ▸ Theme. 🎨\n• Added an optional undo button to the floating dictation button. ↩️\n• Various fixes and stability improvements. 🛠️</string>
-    <string name="changelog__v4_2_0" comment="What's-new text for the 4.2.0 release. One change per line.">• NEW: Floating dictation button — dictate straight into any app, even when another keyboard is active. Pick from three styles (Pill, Ring, Orb), watch a live waveform while you speak, drag it anywhere with edge-snapping, set its color and size, and long-press to reword. Turn it on in Settings ▸ Dictate ▸ Floating button.\n• NEW: Google Gemini — bring your own AI Studio API key for both transcription and rewording.\n• Prompts now appear in an always-on row above the keys by default.\n• More reliable text insertion across apps, including browsers and other keyboards.</string>
-    <string name="changelog__v4_1_1" comment="What's-new text for the 4.1.1 release. One change per line.">• Fix: the accent color could appear green on some devices — keys and buttons are back to the Dictate blue.</string>
+    <string name="changelog__v4_3_0" comment="What\'s-new text for the 4.3.0 release. One change per line.">• NEW: On-device transcription — dictate completely offline. No internet needed and nothing leaves your phone. Download a speech model once in Settings ▸ Dictator ▸ Providers. 📴\n• NEW: Wear OS keyboard — dictate straight from your watch, through your phone or fully on its own. ⌚\n• NEW: Find &amp; replace rules — automatically fix recurring words, names or phrases in every transcript. Set them up in Settings ▸ Dictator ▸ Custom mappings. 🔁\n• NEW: Single-call mode — let one capable AI model transcribe and format in a single request, faster and often cheaper. Turn it on per provider. ⚡\n• NEW: Smartbar actions to jump back to your previous keyboard or open the system keyboard picker. ⌨️\n• The keyboard\'s accent color now follows the color you pick in Settings ▸ Theme. 🎨\n• Added an optional undo button to the floating dictation button. ↩️\n• Various fixes and stability improvements. 🛠️</string>
+    <string name="changelog__v4_2_0" comment="What's-new text for the 4.2.0 release. One change per line.">• NEW: Floating dictation button — dictate straight into any app, even when another keyboard is active. Pick from three styles (Pill, Ring, Orb), watch a live waveform while you speak, drag it anywhere with edge-snapping, set its color and size, and long-press to reword. Turn it on in Settings ▸ Dictator ▸ Floating button.\n• NEW: Google Gemini — bring your own AI Studio API key for both transcription and rewording.\n• Prompts now appear in an always-on row above the keys by default.\n• More reliable text insertion across apps, including browsers and other keyboards.</string>
+    <string name="changelog__v4_1_1" comment="What's-new text for the 4.1.1 release. One change per line.">• Fix: the accent color could appear green on some devices — keys and buttons are back to the Dictator blue.</string>
 
     <!-- On-device translation (issue #424). Language names come from the system and need no strings. -->
     <string name="settings__translation__title" comment="Title of the translation settings screen and its entry on the settings home">Translation</string>

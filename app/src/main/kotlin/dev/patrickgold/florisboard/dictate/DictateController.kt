@@ -1236,7 +1236,9 @@ object DictateController {
         val route = if (addNew) "settings/dictate/providers/add" else "settings/dictate/providers"
         runCatching {
             context.startActivity(
+                // To this app by name: Dictate, installed beside Dictator, answers the same links.
                 Intent(Intent.ACTION_VIEW, Uri.parse("ui://florisboard/$route"))
+                    .setPackage(context.packageName)
                     // BROWSABLE is required: FlorisAppActivity.onNewIntent only routes a VIEW intent to the
                     // nav-graph deep-link handler when it carries this category, otherwise it treats the
                     // intent as an extension-import and lands on the wrong screen.
@@ -1255,6 +1257,7 @@ object DictateController {
         runCatching {
             context.startActivity(
                 Intent(Intent.ACTION_VIEW, Uri.parse("ui://florisboard/settings/dictate/cloud"))
+                    .setPackage(context.packageName)
                     .addCategory(Intent.CATEGORY_BROWSABLE)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
@@ -1275,6 +1278,7 @@ object DictateController {
         runCatching {
             context.startActivity(
                 Intent(Intent.ACTION_VIEW, Uri.parse("ui://florisboard/settings/dictate/rewording/setup"))
+                    .setPackage(context.packageName)
                     .addCategory(Intent.CATEGORY_BROWSABLE)
                     .putExtra(FlorisAppActivity.EXTRA_REWORDING_SETUP_ON_TOP, onTop)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -4981,40 +4985,7 @@ object DictateController {
         // about to stop working, and asking someone to rate Dictate minutes before that is poor timing.
         if (maybeWarnLowCredit()) return
         if (maybeWarnRetiringModel(context)) return
-        // Before rate/donate: those stay until answered, so somebody who never answers them would never
-        // get to see this one.
-        if (maybePromptSayova()) return
-        val total = prefs.dictate.totalAudioSeconds.get()
-        val kind = when {
-            total > DONATE_THRESHOLD_SECONDS && !prefs.dictate.hasDonated.get() -> PromoKind.DONATE
-            total > RATE_THRESHOLD_SECONDS && total <= DONATE_THRESHOLD_SECONDS && !prefs.dictate.hasRated.get() -> PromoKind.RATE
-            else -> return
-        }
-        _state.value = UiState.Promo(kind)
-    }
-
-    /** How long the SayOVA nudge waits after the keyboard open that scheduled it. */
-    private const val SAYOVA_NUDGE_DELAY_MS = 3 * 24 * 60 * 60 * 1000L
-
-    /**
-     * Points everybody once at SayOVA, the developer's voice assistant for Wear OS watches, and returns true
-     * if it did. Not on the day of the update: the first keyboard open that reaches this point — the update
-     * notice comes first and holds the Smartbar until answered — only schedules it [SAYOVA_NUDGE_DELAY_MS]
-     * later, so the days are counted from that answer, not from the install.
-     * Tapping it opens the "More apps" page under About rather than the store, so nobody lands in Play
-     * without having read what the app is and that it needs a watch.
-     */
-    private fun maybePromptSayova(): Boolean {
-        if (prefs.dictate.sayovaNudgeDone.get()) return false
-        val now = System.currentTimeMillis()
-        val dueAt = prefs.dictate.sayovaNudgeDueAt.get()
-        if (dueAt == 0L) {
-            scope.launch { prefs.dictate.sayovaNudgeDueAt.set(now + SAYOVA_NUDGE_DELAY_MS) }
-            return false
-        }
-        if (now < dueAt) return false
-        _state.value = UiState.Promo(PromoKind.SAYOVA)
-        return true
+        // Dictator asks for neither a rating nor a donation and points at no other apps.
     }
 
     /** The [dev.patrickgold.florisboard.dictate.provider.Retirement.key] of the switch-off notice on show. */
@@ -5126,11 +5097,7 @@ object DictateController {
      */
     fun maybePromptChangelog(context: Context) {
         if (_state.value !is UiState.Idle) return
-        if (!DEBUG_FORCE_CHANGELOG_NUDGE) {
-            if (!AppVersionUtils.shouldShowChangelog(context, prefs)) return
-            if (prefs.dictate.changelogNudgeVersion.get() == BuildConfig.VERSION_NAME) return
-        }
-        _state.value = UiState.Promo(PromoKind.CHANGELOG)
+        // Dictator has no what's-new page to open; the seam stays for merges from Dictate.
     }
 
     /**

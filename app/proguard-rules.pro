@@ -1,6 +1,6 @@
 # Obfuscation is on since 6.5.1. FlorisBoard switched it off ("Proguard exclusively for optimization"), and Play's
 # DEX check counted that as 0 % obfuscation, below its 25 % floor, with a deadline of February 2027. What the app
-# needs to keep its names is named below: JNI (sherpa-onnx, Bergamot, ONNX Runtime), the classes ML Kit finds by
+# needs to keep its names is named below: JNI (sherpa-onnx, ONNX Runtime), the classes ML Kit finds by
 # name, and kotlinx.serialization's lookups; nothing else looks a class up by name (checked 2026-12-02).
 #
 # Stack traces keep their line numbers, under one file name, so a crash report can be read back with the
@@ -47,10 +47,6 @@
 # invokes their methods via JNI by name (e.g. GetFieldID "blankPenalty"). R8 shrinking otherwise
 # drops the "unused" fields, causing NoSuchFieldError at runtime — keep the whole package intact.
 -keep class com.k2fsa.sherpa.onnx.** { *; }
-
-# On-device translation (issue #424): libdictate_bergamot.so binds its JNI functions by the class's
-# name (Java_dev_patrickgold_…_BergamotNative_*), so the class and its native methods keep their names.
--keep class dev.patrickgold.florisboard.dictate.translate.BergamotNative { *; }
 
 # ONNX Runtime Java API for Smart Turn v3 (issue #191): the native JNI bridge (libonnxruntime4j_jni.so)
 # looks up these classes, constructors and fields BY NAME via FindClass/GetMethodID/NewObject. If R8

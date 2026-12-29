@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-rootProject.name = "FlorisBoard"
+rootProject.name = "Dictator"
 
 pluginManagement {
     repositories {
@@ -43,7 +43,6 @@ dependencyResolutionManagement {
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 include(":app")
-include(":wear")
 include(":lib:android")
 include(":lib:color")
 include(":lib:dictate-core")

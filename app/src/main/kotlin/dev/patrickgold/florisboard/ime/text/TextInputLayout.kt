@@ -30,7 +30,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
-import dev.patrickgold.florisboard.dictate.translate.TranslateBar
 import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.dictate.gif.GifSearchPanel
 import dev.patrickgold.florisboard.dictate.sticker.StickerSearchPanel
@@ -68,7 +67,6 @@ fun TextInputLayout(
     val gifSearchActive by keyboardManager.gifSearchQuery.collectAsState()
     val stickerSearchActive by keyboardManager.stickerSearchQuery.collectAsState()
     val clipboardSearchActive by keyboardManager.clipboardSearchQuery.collectAsState()
-    val translateActive by keyboardManager.translateQuery.collectAsState()
 
     InlineSuggestionsStyleCache()
 
@@ -83,11 +81,10 @@ fun TextInputLayout(
         // in, and its mic dictates into it. The keys below type into the field. Each field sizes itself,
         // so the keyboard grows for as long as it is open. Only one is ever open: every one of them, and
         // every panel opener, closes the rest first.
-        val fieldOpen = translateActive != null || emojiSearchActive != null || gifSearchActive != null ||
+        val fieldOpen = emojiSearchActive != null || gifSearchActive != null ||
             stickerSearchActive != null || clipboardSearchActive != null
         if (fieldOpen) {
             when {
-                translateActive != null -> TranslateBar()
                 emojiSearchActive != null -> EmojiSearchPanel()
                 gifSearchActive != null -> GifSearchPanel()
                 stickerSearchActive != null -> StickerSearchPanel()

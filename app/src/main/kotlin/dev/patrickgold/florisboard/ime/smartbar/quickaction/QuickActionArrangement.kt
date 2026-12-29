@@ -99,11 +99,6 @@ data class QuickActionArrangement(
                 // and during a selection, not mid-word.
                 QuickAction.InsertKey(TextKeyData.DICTATE_REINSERT),
                 QuickAction.InsertKey(TextKeyData.IME_UI_MODE_CLIPBOARD),
-                // On-device translation (issue #424). Third, ahead of GIF: it is the start of an errand
-                // like the two before it, nobody looks for it in a keyboard until they see it there, and
-                // Gboard keeps its translate button in the visible bar — which is where people switching
-                // from it will look.
-                QuickAction.InsertKey(TextKeyData.TRANSLATE),
                 // GIF search panel (KLIPY). In the bar by default rather than waiting to be dragged there:
                 // it is one of the few actions people go looking for, and unlike the split or language
                 // actions it is never greyed out — without an API key the panel itself says so.
