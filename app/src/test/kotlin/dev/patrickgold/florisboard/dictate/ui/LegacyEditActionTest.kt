@@ -35,8 +35,10 @@ class LegacyEditActionTest : FunSpec({
             LegacyEditAction.rows(some(13)).map { it.size } shouldBe listOf(7, 6)
         }
 
-        test("a full house is two full rows") {
-            LegacyEditAction.rows(some(MAX_TOTAL)).map { it.size } shouldBe listOf(MAX_PER_ROW, MAX_PER_ROW)
+        // Upstream fills both rows here. Dictator has no GIF, sticker, scan or translate button, so it cannot.
+        test("every button there is takes two rows, split evenly") {
+            val n = LegacyEditAction.entries.size
+            LegacyEditAction.rows(some(n)).map { it.size } shouldBe listOf((n + 1) / 2, n / 2)
         }
 
         test("no row ever exceeds the per-row cap, at any count") {
@@ -97,7 +99,7 @@ class LegacyEditActionTest : FunSpec({
 
         test("more buttons than fit are cut to what the layout can draw") {
             val tooMany = LegacyEditAction.entries.joinToString(",") { it.name } + ",UNDO,REDO"
-            LegacyEditAction.parse(tooMany).size shouldBe MAX_TOTAL
+            LegacyEditAction.parse(tooMany).size shouldBe minOf(MAX_TOTAL, LegacyEditAction.entries.size)
         }
     }
 
