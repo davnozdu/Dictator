@@ -1,5 +1,6 @@
 package dev.patrickgold.florisboard.dictate
 
+import android.app.Activity
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -37,6 +38,14 @@ internal object Raya {
             pm.hasSigningCertificate(APP, certificate, PackageManager.CERT_INPUT_SHA256) &&
             pm.resolveActivity(target(), 0)?.activityInfo?.exported == true
     }.getOrDefault(false)
+
+    /** Whether [uid] is she, by her key. */
+    fun isShe(context: Context, uid: Int): Boolean = Build.VERSION.SDK_INT >= 28 && uid > 0 && runCatching {
+        context.packageManager.hasSigningCertificate(uid, certificate, PackageManager.CERT_INPUT_SHA256)
+    }.getOrDefault(false)
+
+    /** Her own windows: what she writes is not for them. */
+    fun isHers(app: String) = app == APP
 
     /** Asks the system anew; not for the main thread, so that no frame of the keyboard waits for it. */
     fun look(context: Context) {
@@ -113,6 +122,26 @@ internal object Raya {
         if (!waiting.fits(app, now)) return null
         answer = null
         return waiting.text
+    }
+}
+
+/**
+ * She talks with her owner while a field is open under the keyboard: she may ask which app it is in, and write there what
+ * she was told to write. An ordered broadcast, so that she learns at once whether it was done; nobody else is answered.
+ */
+class RayaFieldReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        // Who asks is known since Android 14, and only when the asker lets it be known.
+        if (!isOrderedBroadcast || Build.VERSION.SDK_INT < 34 || !Raya.isShe(context, sentFromUid)) return
+        val app = FlorisImeService.fieldForRaya() ?: return
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+        if (text != null && !FlorisImeService.writeForRaya(text, instead = intent.getBooleanExtra(INSTEAD, false))) return
+        setResult(Activity.RESULT_OK, app, null)
+    }
+
+    private companion object {
+        /** In the place of what she wrote last. */
+        const val INSTEAD = "instead"
     }
 }
 

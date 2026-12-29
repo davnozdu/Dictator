@@ -182,6 +182,12 @@
             android:name="dev.patrickgold.florisboard.dictate.RayaAnswerReceiver"
             android:exported="false" />
 
+        <!-- Raya writes into the field in front of her owner while they talk. It checks by her key who asks -->
+        <receiver
+            android:name="dev.patrickgold.florisboard.dictate.RayaFieldReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver" />
+
         <!-- Main App Activity -->
         <activity
             android:name="dev.patrickgold.florisboard.app.FlorisAppActivity"

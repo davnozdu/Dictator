@@ -52,6 +52,7 @@ import dev.patrickgold.florisboard.dictate.DictateController
 import dev.patrickgold.florisboard.dictate.DictateScreenAwake
 import dev.patrickgold.florisboard.app.FlorisAppActivity
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.dictate.translate.TranslationInsertion
 import dev.patrickgold.florisboard.ime.ImeUiMode
 import dev.patrickgold.florisboard.ime.editor.EditorRange
 import dev.patrickgold.florisboard.ime.editor.FlorisEditorInfo
@@ -113,6 +114,12 @@ class FlorisImeService : LifecycleInputMethodService() {
         fun insertRayaAnswer() {
             FlorisImeServiceReference.get()?.takeIf { it.isInputViewShown }?.takeRayaAnswer()
         }
+
+        /** The app whose field is being written in, for Raya; null where there is none, or it is not for her. */
+        fun fieldForRaya(): String? = FlorisImeServiceReference.get()?.fieldForRaya()
+
+        fun writeForRaya(text: String, instead: Boolean): Boolean =
+            FlorisImeServiceReference.get()?.writeForRaya(text, instead) == true
 
         fun inputFeedbackController(): InputFeedbackController? {
             return FlorisImeServiceReference.get()?.inputFeedbackController
@@ -483,6 +490,31 @@ class FlorisImeService : LifecycleInputMethodService() {
         // The keyboard's own resources, which follow the subtype's language where the user asked for that:
         // the switch-off notice is written here, and the Smartbar around it speaks that language.
         dev.patrickgold.florisboard.dictate.DictateController.maybePromptForReview(resourcesContext)
+    }
+
+    private fun fieldForRaya(): String? {
+        val info = editorInstance.activeInfo
+        if (!prefs.dictate.rayaEnabled.get() || currentInputConnection == null || info.isRawInputEditor ||
+            activeState.keyVariation == KeyVariation.PASSWORD) return null
+        return info.packageName?.takeUnless { dev.patrickgold.florisboard.dictate.Raya.isHers(it) }
+    }
+
+    /** What Raya wrote last, as it stood in the field, and in which app. */
+    private var writtenByRaya: Pair<String, String>? = null
+
+    private fun writeForRaya(text: String, instead: Boolean): Boolean {
+        val app = fieldForRaya() ?: return false
+        if (text.isBlank()) return false
+        val last = writtenByRaya?.takeIf { instead && it.first == app }?.second
+        val before = currentInputConnection?.getTextBeforeCursor((last?.length ?: 0) + 1, 0)?.toString().orEmpty()
+        // Changed by hand since then: it is the user's text now, and the new one goes behind it.
+        val edit = TranslationInsertion.edit(before, last, text) ?: TranslationInsertion.edit(before, null, text) ?: return false
+        // With a text marked nothing is taken away in front of it: the new one takes its place.
+        val marked = editorInstance.activeContent.selection.isSelectionMode
+        val written = if (marked) text else edit.text
+        if (!editorInstance.replaceTextBeforeCursor(if (marked) 0 else edit.deleteBefore, written)) return false
+        writtenByRaya = app to written
+        return true
     }
 
     private fun takeRayaAnswer() {
