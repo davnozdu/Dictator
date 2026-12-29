@@ -178,6 +178,12 @@ fun DictateScreen() = FlorisScreen {
                 title = "Спросить Раю",
                 summary = "Кнопка на клавиатуре для перевода, краткого пересказа и вопросов",
             )
+            SwitchPreference(
+                prefs.suggestion.forceIncognitoModeFromDynamic,
+                icon = Icons.Default.TouchApp,
+                title = "Инкогнито",
+                summary = "Без истории диктовки, обучения на вводе и отправки новых копий в общий буфер",
+            )
             val raya by prefs.dictate.rayaEnabled.collectAsState()
             val rayaContext = LocalContext.current
             var offerRaya by remember { mutableStateOf(false) }

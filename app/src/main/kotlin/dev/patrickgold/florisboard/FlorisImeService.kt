@@ -537,6 +537,7 @@ class FlorisImeService : LifecycleInputMethodService() {
             flogInfo(LogTopic.IMS_EVENTS)
             inputFeedbackController.updateSystemPrefsState()
             keyboardManager.onWindowShown()
+            clipboardManager().value.imeVisible = true
             clipboardManager().value.sharing.setVisible(true)
             DictateController.prepareKeyboard(this)
         } else {
@@ -551,6 +552,7 @@ class FlorisImeService : LifecycleInputMethodService() {
     override fun onWindowHidden() {
         DictateController.releaseKeyboardStandby()
         super.onWindowHidden()
+        clipboardManager().value.imeVisible = false
         clipboardManager().value.sharing.setVisible(false)
         AppUpdates.checkDaily(this)
         // Collapsing the keyboard during a recording finalizes and keeps the audio so far (instead of

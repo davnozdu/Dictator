@@ -357,7 +357,9 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             // because nothing in the keyboard reads it as a block.
             else -> activeState.keyVariation != KeyVariation.PASSWORD
         }
-        activeState.isIncognitoMode = when (prefs.suggestion.incognitoMode.get()) {
+        // A question may be private in Raya. Never duplicate it in Dictator history.
+        activeState.isIncognitoMode = editorInfo.packageName == "com.davnozdu.openvision" ||
+            prefs.suggestion.forceIncognitoModeFromDynamic.get() || when (prefs.suggestion.incognitoMode.get()) {
             IncognitoMode.FORCE_OFF -> false
             IncognitoMode.FORCE_ON -> true
             IncognitoMode.DYNAMIC_ON_OFF -> {

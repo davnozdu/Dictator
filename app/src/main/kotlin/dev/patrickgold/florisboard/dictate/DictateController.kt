@@ -4946,7 +4946,8 @@ object DictateController {
      * says `isPassword`. The voice IME passes its field's answer in [startRecognition]. An app asking
      * Android's speech recognition says nothing about what the words are for, so that request is logged.
      */
-    private suspend fun isSensitiveDictationField(context: Context): Boolean = when (outputTarget) {
+    private suspend fun isSensitiveDictationField(context: Context): Boolean =
+        prefs.suggestion.forceIncognitoModeFromDynamic.get() || when (outputTarget) {
         OutputTarget.IME -> runCatching {
             val state = context.keyboardManager().value.activeState
             state.isIncognitoMode || state.keyVariation == KeyVariation.PASSWORD
