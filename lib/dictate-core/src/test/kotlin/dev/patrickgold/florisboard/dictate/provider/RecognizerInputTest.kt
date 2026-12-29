@@ -17,6 +17,17 @@ import kotlin.test.assertSame
 
 class RecognizerInputTest {
 
+    @Test
+    fun `GigaAM boosts weak speech for segmentation but leaves noise and normal speech alone`() {
+        for (peak in listOf(0f, 0.002f, 0.05f, 0.8f)) {
+            val samples = floatArrayOf(0f, -peak)
+            assertSame(samples, RecognizerInput.gigaamVad(samples))
+        }
+        val quiet = floatArrayOf(0f, -0.023f, 0.01f)
+        assertEquals(0.5f, peakOf(RecognizerInput.gigaamVad(quiet)), 1e-6f)
+        assertEquals(-0.023f, quiet[1])
+    }
+
     private fun peakOf(a: FloatArray) = a.maxOf { abs(it) }
 
     @Test

@@ -18,6 +18,21 @@ import kotlin.math.abs
  * there because a measurement showed the failure and the fix.
  */
 object RecognizerInput {
+    /**
+     * Long GigaAM-Dev recordings only. At a peak of 2.3% the VAD lost the first word.
+     * Leave normal levels alone and do not turn a near-silent noise floor into speech.
+     */
+    fun gigaamVad(samples: FloatArray): FloatArray {
+        var peak = 0f
+        for (sample in samples) {
+            peak = maxOf(peak, abs(sample))
+            if (peak >= 0.05f) return samples
+        }
+        if (peak < 0.005f) return samples
+        val gain = TARGET / peak
+        return FloatArray(samples.size) { samples[it] * gain }
+    }
+
     /** Where a quiet recording's peak is moved to: −6 dBFS, the level every measurement used. */
     const val TARGET = 0.5f
 

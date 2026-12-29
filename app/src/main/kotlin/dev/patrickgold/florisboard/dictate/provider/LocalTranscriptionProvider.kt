@@ -323,8 +323,11 @@ class LocalTranscriptionProvider(
     private fun transcribeSegmented(
         recognizer: BatchEngine,
         vadFile: File,
-        samples: FloatArray,
+        original: FloatArray,
     ): String {
+        // Keep the untouched fallback if Silero did not confirm speech. Amplifying noise
+        // before a blind decode produced a spurious "Okay" on an otherwise empty recording.
+        val samples = if (recognizer is GigaamEngine) RecognizerInput.gigaamVad(original) else original
         val vad = Vad(
             config = VadModelConfig().apply {
                 sileroVadModelConfig = SileroVadModelConfig(
@@ -362,7 +365,7 @@ class LocalTranscriptionProvider(
         } finally {
             vad.release()
         }
-        return parts.toString().trim().ifBlank { decodeBounded(recognizer, samples) }
+        return parts.toString().trim().ifBlank { decodeBounded(recognizer, original) }
     }
 
     private fun decodeBounded(recognizer: BatchEngine, samples: FloatArray): String {
