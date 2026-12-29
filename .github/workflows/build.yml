@@ -63,6 +63,7 @@ jobs:
           mkdir out
           cp app/build/outputs/apk/release/*.apk "out/Dictator-${GITHUB_RUN_NUMBER}.apk"
           cp app/build/outputs/mapping/release/mapping.txt "out/mapping-${GITHUB_RUN_NUMBER}.txt"
+          python3 tools/check-relay.py "out/Dictator-${GITHUB_RUN_NUMBER}.apk"
           ls -l out
           "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "out/Dictator-${GITHUB_RUN_NUMBER}.apk" | grep -E "^(package|application-label|native-code)"
           "$ANDROID_HOME"/build-tools/36.0.0/apksigner verify --print-certs "out/Dictator-${GITHUB_RUN_NUMBER}.apk"

@@ -102,7 +102,7 @@ class FlorisApplication : Application() {
             FlorisEmojiCompat.init(this)
 
             if (!UserManagerCompat.isUserUnlocked(this)) {
-                cacheDir?.deleteContentsRecursively()
+                clearOldCache()
                 extensionManager.value.init()
                 registerReceiver(BootComplete(), IntentFilter(Intent.ACTION_USER_UNLOCKED))
                 return
@@ -124,8 +124,25 @@ class FlorisApplication : Application() {
         }
     }
 
+    // Detach old directories before launching cleanup. A new recording or import can
+    // reuse the original names immediately, even while a large old import is removed.
+    private fun clearOldCache() {
+        val root = cacheDir ?: return
+        val old = root.listFiles() ?: return
+        if (old.isEmpty()) return
+        val retired = java.io.File(root, ".old-" + java.util.UUID.randomUUID())
+        if (!retired.mkdir()) {
+            root.deleteContentsRecursively()
+            return
+        }
+        for (entry in old) {
+            if (!entry.renameTo(java.io.File(retired, entry.name))) entry.deleteRecursively()
+        }
+        scope.launch(Dispatchers.IO) { retired.deleteRecursively() }
+    }
+
     fun init() {
-        cacheDir?.deleteContentsRecursively()
+        clearOldCache()
         scope.launch {
             // A settings file that cannot be read is kept rather than written over (#383): the migrators
             // below write at once, and a write replaces the whole file.

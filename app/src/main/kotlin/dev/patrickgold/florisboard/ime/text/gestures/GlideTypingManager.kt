@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.florisboard.lib.kotlin.collectLatestIn
 import kotlin.math.min
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Handles the [GlideTypingClassifier]. Basically responsible for linking [GlideTypingGesture.Detector]
@@ -54,7 +55,9 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
 
     /** For the layouts there is no trained network for. */
     private val outlineClassifier by lazy { StatisticalGlideTypingClassifier(context) }
-    private var lastTime = System.currentTimeMillis()
+    // Only previews are disposable. Never skip the completed word from a previous gesture.
+    private val previewVersion = AtomicLong()
+    private var lastTime = android.os.SystemClock.uptimeMillis()
 
     init {
         // Switching either personal dictionary off or on changes the vocabulary just as much as editing a
@@ -69,13 +72,14 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
     }
 
     override fun onGlideCancelled() {
+        previewVersion.incrementAndGet()
         glideTypingClassifier.clear()
     }
 
     override fun onGlideAddPoint(point: GlideTypingGesture.Detector.Position) {
         glideTypingClassifier.addGesturePoint(point)
 
-        val time = System.currentTimeMillis()
+        val time = android.os.SystemClock.uptimeMillis()
         if (prefs.glide.showPreview.get() && time - lastTime > prefs.glide.previewRefreshDelay.get()) {
             updateSuggestionsAsync(1, false)
             lastTime = time
@@ -117,9 +121,11 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
      */
     private fun updateSuggestionsAsync(maxSuggestionsToShow: Int, commit: Boolean) {
         // Copied out at once: the next swipe may begin before this one has been read.
+        val version = previewVersion.incrementAndGet()
         val points = glideTypingClassifier.points(finished = commit)
 
         scope.launch(reading) {
+            if (!commit && version != previewVersion.get()) return@launch
             val suggestions = if (glideTypingClassifier.ready) {
                 glideTypingClassifier.suggest(points, MAX_SUGGESTION_COUNT)
             } else if (outlineClassifier.ready) {
@@ -131,6 +137,7 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
             }
 
             withContext(Dispatchers.Main) {
+                if (!commit && version != previewVersion.get()) return@withContext
                 val suggestionList = buildList {
                     suggestions.subList(
                         1.coerceAtMost(min(commit.compareTo(false), suggestions.size)),
