@@ -102,7 +102,7 @@ object GlideDictionaryCatalog {
     )
 
     /** Languages whose dictionary ships inside the APK (ime/dict/<lang>.json) and needs no download. */
-    val BUNDLED = setOf("en", "de")
+    val BUNDLED = setOf("en") // Dictate ships German as well; Dictator leaves it out of the APK (TrimAssets).
 
     fun forLang(lang: String): GlideDict? =
         all.firstOrNull { it.lang.equals(lang, ignoreCase = true) }

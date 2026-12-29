@@ -153,6 +153,9 @@ object DictateLanguages {
         DictateLanguage("yo", "Yoruba"),
     )
 
+    /** What the pickers offer: Dictator is built for three languages. The rest of [all] stays for old settings. */
+    val offered: List<DictateLanguage> = all.filter { it.code in setOf(DETECT, "ru", "en", "cs") }
+
     private val byCode: Map<String, DictateLanguage> = all.associateBy { it.code }
 
     /** Resolves a code to its [DictateLanguage], falling back to "detect" for unknown codes. */

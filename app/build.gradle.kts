@@ -15,6 +15,9 @@
  */
 
 import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
 import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
@@ -85,7 +88,8 @@ configure<ApplicationExtension> {
 
         sourceSets {
             maybeCreate("main").apply {
-                assets.directories += "src/main/assets"
+                // Not src/main/assets itself: see TrimAssets at the end of this file.
+                assets.directories.clear()
             }
         }
     }
@@ -329,4 +333,99 @@ fun getGitCommitHash(short: Boolean = false): Provider<String> {
         }
     }
     return execProvider.standardOutput.asText.map { it.trim() }
+}
+
+/**
+ * The assets without the languages Dictator has no use for.
+ *
+ * src/main/assets stays as Dictate ships it, some fifty languages, so that an update from there merges without
+ * conflicts and the author's tests keep reading what they expect. What goes into the APK is this copy.
+ */
+abstract class TrimAssets : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val source: DirectoryProperty
+
+    @get:Input
+    abstract val languages: SetProperty<String>
+
+    /** The layouts to keep, by kind. A kind that is not named keeps all of its layouts. */
+    @get:Input
+    abstract val layouts: MapProperty<String, Set<String>>
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun trim() {
+        val from = source.get().asFile
+        val to = output.get().asFile
+        val keptLanguages = languages.get()
+        val keptLayouts = layouts.get()
+        val keptPopups = keptLanguages + "default"
+        to.deleteRecursively()
+
+        val keyboard = "ime/keyboard"
+        val popupFile = Regex("$keyboard/org\\.florisboard\\.localization/popupMappings/(.+)\\.json")
+        val layoutFile = Regex("$keyboard/org\\.florisboard\\.layouts/layouts/([^/]+)/(.+)\\.json")
+        val dictionaryFile = Regex("ime/dict/([a-z]+)[._].*")
+        val emojiFile = Regex("ime/media/emoji/annotations/(.+)\\.txt")
+        from.walkTopDown().filter { it.isFile }.forEach { file ->
+            val path = file.relativeTo(from).invariantSeparatorsPath
+            val keep = popupFile.matchEntire(path)?.let { it.groupValues[1] in keptPopups }
+                ?: layoutFile.matchEntire(path)?.let { m ->
+                    keptLayouts[m.groupValues[1]]?.contains(m.groupValues[2]) ?: true
+                }
+                ?: dictionaryFile.matchEntire(path)?.let { it.groupValues[1] in keptLanguages }
+                ?: emojiFile.matchEntire(path)?.let { it.groupValues[1] in keptLanguages }
+                ?: !path.startsWith("ime/languagepack/org.florisboard.hanshapebasedbasicpack/")
+            if (keep) file.copyTo(to.resolve(path))
+        }
+
+        // The registries have to agree with the files, or the app offers what it cannot load.
+        rewrite(to.resolve("$keyboard/org.florisboard.localization/extension.json")) { json ->
+            json["popupMappings"] = json.list("popupMappings").filter { it["id"] in keptPopups }
+            json["subtypePresets"] = json.list("subtypePresets")
+                .filter { it["languageTag"].toString().substringBefore('-') in keptLanguages }
+        }
+        rewrite(to.resolve("$keyboard/org.florisboard.layouts/extension.json")) { json ->
+            @Suppress("UNCHECKED_CAST")
+            val kinds = json["layouts"] as MutableMap<String, Any?>
+            for ((kind, kept) in keptLayouts) kinds[kind] = kinds.list(kind).filter { it["id"] in kept }
+        }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun Map<String, Any?>.list(key: String) = getValue(key) as List<Map<String, Any?>>
+
+    @Suppress("UNCHECKED_CAST")
+    private fun rewrite(file: File, edit: (MutableMap<String, Any?>) -> Unit) {
+        val json = JsonSlurper().parse(file) as MutableMap<String, Any?>
+        edit(json)
+        file.writeText(JsonOutput.toJson(json))
+    }
+}
+
+val trimAssets by tasks.registering(TrimAssets::class) {
+    source = layout.projectDirectory.dir("src/main/assets")
+    languages = setOf("en", "ru", "cs")
+    layouts = mapOf(
+        "characters" to setOf(
+            "qwerty", "qwertz", "jcuken_russian", "russian_phonetic", "diktor",
+            "colemak", "colemak_dh", "colemak_dhm", "dvorak", "workman",
+        ),
+        "charactersMod" to setOf("default", "diktor", "dvorak"),
+        "numericAdvanced" to setOf("western_arabic", "western_arabic_pc"),
+        "numericRow" to setOf("western_arabic", "czech"),
+        "symbols" to setOf("western", "western_additional_symbols", "western_samsung"),
+        "symbolsMod" to setOf("default"),
+        "symbols2" to setOf("western", "western_samsung"),
+        "symbols2Mod" to setOf("default"),
+    )
+}
+
+extensions.configure<ApplicationAndroidComponentsExtension> {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(trimAssets, TrimAssets::output)
+    }
 }

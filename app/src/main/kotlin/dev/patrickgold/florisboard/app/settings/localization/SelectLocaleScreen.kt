@@ -68,7 +68,7 @@ fun SelectLocaleScreen() = FlorisScreen {
     var searchTermValue by remember { mutableStateOf(TextFieldValue()) }
     val context = LocalContext.current
     val systemLocales =
-        FlorisLocale.extendedAvailableLocales(context).sortedBy { locale ->
+        FlorisLocale.extendedAvailableLocales(context).filter { it.language in setOf("en", "ru", "cs") }.sortedBy { locale ->
             when (displayLanguageNamesIn) {
                 DisplayLanguageNamesIn.SYSTEM_LOCALE -> locale.displayName()
                 DisplayLanguageNamesIn.NATIVE_LOCALE -> locale.displayName(locale)

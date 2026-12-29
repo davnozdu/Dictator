@@ -206,7 +206,7 @@ fun LocalModelSection(
         // One list, in catalog order, with only the live models set apart. Ordered there by what most
         // people will want rather than by architecture, so the small broadly-useful models come first
         // and Whisper sits at the bottom.
-        ModelRows(LocalModelCatalog.visibleTopLevel(installed), rowState, rowActions) { openFamily = it }
+        ModelRows(LocalModelCatalog.offeredTopLevel(installed), rowState, rowActions) { openFamily = it }
     }
 
     openFamily?.let { entry ->

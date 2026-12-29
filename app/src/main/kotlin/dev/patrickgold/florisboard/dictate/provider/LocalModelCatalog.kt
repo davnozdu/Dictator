@@ -1245,6 +1245,29 @@ object LocalModelCatalog {
     fun visibleMembers(family: LocalModelEntry.Family, installed: Set<String>): List<LocalModelSpec> =
         family.members.filter { it.supersededBy == null || it.id in installed }
 
+    /**
+     * The models Dictator offers: the ones worth having for Russian, English or Czech. Anything else in [all] is
+     * shown only to somebody who already has it, so that it can be seen and deleted.
+     */
+    private val offeredIds = setOf(
+        GIGAAM_V4_RU_EN.id, PARAKEET_TDT_110M_EN.id, FLUID_SPEECH_PRO.id, PARAKEET_ULTRA.id,
+        WHISPER_TINY.id, WHISPER_BASE.id, WHISPER_SMALL.id, KROKO_EN.id,
+    )
+
+    private fun isOffered(spec: LocalModelSpec, installed: Set<String>) = spec.id in offeredIds || spec.id in installed
+
+    /** [visibleTopLevel] without the models for other languages. */
+    fun offeredTopLevel(installed: Set<String>): List<LocalModelEntry> = visibleTopLevel(installed).filter { entry ->
+        when (entry) {
+            is LocalModelEntry.Single -> isOffered(entry.spec, installed)
+            is LocalModelEntry.Family -> entry.members.any { isOffered(it, installed) }
+        }
+    }
+
+    /** [visibleMembers] without the models for other languages. */
+    fun offeredMembers(family: LocalModelEntry.Family, installed: Set<String>): List<LocalModelSpec> =
+        visibleMembers(family, installed).filter { isOffered(it, installed) }
+
     /** Which recognizer [id] needs; unknown ids (a leftover pref) fall back to the Whisper shape. */
     fun kindOf(id: String): LocalModelKind = byId(id)?.kind ?: LocalModelKind.WHISPER
 

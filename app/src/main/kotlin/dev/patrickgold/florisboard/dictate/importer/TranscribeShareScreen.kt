@@ -809,7 +809,7 @@ private fun LanguageButton(language: String, onPick: (String) -> Unit) {
     // never the one left out of the menu.
     val (mine, rest) = remember(language) {
         val selected = DictateLanguages.parseSelection(prefs.dictate.inputLanguages.get()).map { it.code }.toSet()
-        DictateLanguages.sortedForDisplay(DictateLanguages.all).partition {
+        DictateLanguages.sortedForDisplay(DictateLanguages.offered).partition {
             it.code == DictateLanguages.DETECT || it.code == language || it.code in selected
         }
     }

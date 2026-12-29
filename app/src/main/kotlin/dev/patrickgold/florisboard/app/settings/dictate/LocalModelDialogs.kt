@@ -60,7 +60,7 @@ internal fun LocalModelFamilyDialog(
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
-            LocalModelCatalog.visibleMembers(entry, state.installed).forEach { spec ->
+            LocalModelCatalog.offeredMembers(entry, state.installed).forEach { spec ->
                 ModelRow(spec = spec, state = state, actions = actions)
             }
         }

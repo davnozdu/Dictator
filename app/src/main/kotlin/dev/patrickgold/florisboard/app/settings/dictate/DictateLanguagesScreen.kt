@@ -147,7 +147,7 @@ fun DictateLanguagesScreen() = FlorisScreen {
             // what is on can be seen and taken off without scrolling, then everything else. A row never
             // moves under the finger that ticked it; the next opening puts it in its new group.
             val (mine, rest) = remember {
-                DictateLanguages.sortedForDisplay(DictateLanguages.all)
+                DictateLanguages.sortedForDisplay(DictateLanguages.offered)
                     .map { it.code to languageLabel(it.code) }
                     .partition { (code, _) -> code == DictateLanguages.DETECT || code in selectedCodes }
             }

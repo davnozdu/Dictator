@@ -517,7 +517,7 @@ private fun FlorisStepLayoutScope.OnDeviceModels(
 private fun SpokenLanguage(language: String, onChoose: (code: String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val languages = remember {
-        DictateLanguages.sortedForDisplay(DictateLanguages.all.filter { it.code != DictateLanguages.DETECT })
+        DictateLanguages.sortedForDisplay(DictateLanguages.offered.filter { it.code != DictateLanguages.DETECT })
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
