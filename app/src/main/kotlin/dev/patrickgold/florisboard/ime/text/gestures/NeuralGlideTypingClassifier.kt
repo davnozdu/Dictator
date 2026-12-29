@@ -3,7 +3,7 @@ package dev.patrickgold.florisboard.ime.text.gestures
 import android.content.Context
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKey
-import dev.patrickgold.florisboard.lib.devtools.flogError
+import dev.patrickgold.florisboard.lib.devtools.flogInfo
 import dev.patrickgold.florisboard.nlpManager
 
 /**
@@ -22,8 +22,8 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
 
     /** Where the network and the words come from; a test brings its own. */
     interface Source {
-        /** Null when it cannot be read; swiping then finds nothing, and the rest of the keyboard works on. */
-        val net: GlideNet?
+        /** The network trained on layouts of this [script], or null when there is none. */
+        fun net(script: Character.UnicodeScript): GlideNet?
 
         /** The words of the subtype's language, or null when it has none. */
         fun words(subtype: Subtype): GlideWords?
@@ -36,9 +36,11 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
         private val assets = context.applicationContext.assets
         private val nlpManager by context.nlpManager()
 
-        override val net by lazy {
-            runCatching { GlideNet.load(assets.open("ime/glide/net.bin").use { it.readBytes() }) }
-                .onFailure { flogError { "No swipe network: $it" } }
+        private val nets = HashMap<Character.UnicodeScript, GlideNet?>()
+
+        override fun net(script: Character.UnicodeScript) = nets.getOrPut(script) {
+            runCatching { GlideNet.load(assets.open("ime/glide/${script.name.lowercase()}.bin").use { it.readBytes() }) }
+                .onFailure { flogInfo { "No swipe network for $script: $it" } }
                 .getOrNull()
         }
 
@@ -56,10 +58,18 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
     }
 
     /** What a swipe is read against. Where the [letters] are is looked up when one is read: keys get resized. */
-    private class Board(val subtype: Subtype, val letters: List<TextKey>, val codes: List<Int>, val tree: GlideTree)
+    private class Board(
+        val subtype: Subtype,
+        val letters: List<TextKey>,
+        val codes: List<Int>,
+        val net: GlideNet,
+        val tree: GlideTree,
+    )
 
     /** The points of one swipe, copied out so that the next one can begin. */
-    class Points internal constructor(internal val x: FloatArray, internal val y: FloatArray, internal val time: FloatArray)
+    class Points internal constructor(internal val x: FloatArray, internal val y: FloatArray, internal val time: FloatArray) {
+        fun positions() = x.indices.map { GlideTypingGesture.Detector.Position(x[it], y[it], time[it].toLong()) }
+    }
 
     @Volatile
     private var board: Board? = null
@@ -67,6 +77,7 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
     /** The last few languages, so switching between them costs nothing. Guarded by [planted]. */
     private val planted = ArrayDeque<Board>()
 
+    /** False while the words are being read, and for good on a layout no network was trained for. */
     val ready: Boolean get() = board != null
 
     private var x = FloatArray(256)
@@ -114,12 +125,14 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
             val code = key.glideCode()
             code in 1..Char.MAX_VALUE.code && code.toChar().isLetter()
         }
-        if (letters.size < 2 || source.net == null) return
+        // Numbers and symbols: the letters are coming back.
+        if (letters.size < 2) return
         val codes = letters.map { it.glideCode() }
         val same = planted.firstOrNull { it.subtype == subtype && it.codes == codes }
         if (same == null) board = null
+        val net = same?.net ?: source.net(Character.UnicodeScript.of(codes[0])) ?: return
         val tree = same?.tree ?: plant(letters, subtype) ?: return
-        val next = Board(subtype, letters, codes, tree)
+        val next = Board(subtype, letters, codes, net, tree)
         planted.remove(same)
         planted.addFirst(next)
         while (planted.size > PLANTED) planted.removeLast()
@@ -147,7 +160,6 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
 
     fun suggest(points: Points, count: Int): List<String> {
         val board = board ?: return emptyList()
-        val net = source.net ?: return emptyList()
         // The visible part of a key is centred on it; the touchable part of an outer key reaches to the edge.
         val centers = board.letters.map { it.visibleBounds.center }
         val keyWidth = board.letters.map { it.touchBounds.width }.sorted()[centers.size / 2]
@@ -168,7 +180,7 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
             points.time,
             points.x.size,
         ) ?: return emptyList()
-        return board.tree.decode(net.run(trace, keys), count).map { it.first }
+        return board.tree.decode(board.net.run(trace, keys), count).map { it.first }
     }
 
     private companion object {

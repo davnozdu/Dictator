@@ -51,6 +51,9 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
     // One at a time, so that two words swiped in quick succession are committed in the order they were swiped.
     private val reading = Dispatchers.Default.limitedParallelism(1)
     private val glideTypingClassifier = NeuralGlideTypingClassifier(context)
+
+    /** For the layouts there is no trained network for. */
+    private val outlineClassifier by lazy { StatisticalGlideTypingClassifier(context) }
     private var lastTime = System.currentTimeMillis()
 
     init {
@@ -86,7 +89,10 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
         if (keys.isEmpty()) return
         val subtype = subtypeManager.activeSubtype
         // In order and off the main thread: the words of a language take a moment to read.
-        scope.launch(planting) { glideTypingClassifier.setLayout(keys, subtype) }
+        scope.launch(planting) {
+            glideTypingClassifier.setLayout(keys, subtype)
+            if (!glideTypingClassifier.ready) outlineClassifier.setLayout(keys, subtype)
+        }
     }
 
     /**
@@ -100,6 +106,7 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
     fun invalidateWordData() {
         scope.launch(planting) {
             glideTypingClassifier.invalidateWordData(subtypeManager.activeSubtype)
+            if (!glideTypingClassifier.ready) outlineClassifier.invalidateWordData(subtypeManager.activeSubtype)
         }
     }
 
@@ -111,10 +118,17 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
     private fun updateSuggestionsAsync(maxSuggestionsToShow: Int, commit: Boolean) {
         // Copied out at once: the next swipe may begin before this one has been read.
         val points = glideTypingClassifier.points(finished = commit)
-        if (!glideTypingClassifier.ready) return
 
         scope.launch(reading) {
-            val suggestions = glideTypingClassifier.suggest(points, MAX_SUGGESTION_COUNT)
+            val suggestions = if (glideTypingClassifier.ready) {
+                glideTypingClassifier.suggest(points, MAX_SUGGESTION_COUNT)
+            } else if (outlineClassifier.ready) {
+                outlineClassifier.clear()
+                points.positions().forEach(outlineClassifier::addGesturePoint)
+                outlineClassifier.getSuggestions(MAX_SUGGESTION_COUNT, commit)
+            } else {
+                return@launch
+            }
 
             withContext(Dispatchers.Main) {
                 val suggestionList = buildList {

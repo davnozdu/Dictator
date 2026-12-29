@@ -30,9 +30,9 @@ class NeuralGlideTest {
         return file.readBytes()
     }
 
-    private val net by lazy { GlideNet.load(asset("net.bin")) }
 
-    private inner class Board(rows: List<String>, words: GlideWords) {
+    private inner class Board(rows: List<String>, words: GlideWords, net: String) {
+        private val net = GlideNet.load(asset(net))
         private val letters = rows.joinToString("")
         private val columns = rows.maxOf { it.length }
         private val keys = GlideKeys(
@@ -79,18 +79,18 @@ class NeuralGlideTest {
     }
 
     @Test
-    fun `Russian words are read`() = Board(CYRILLIC, GlideWords.load(asset("ru.words"))).assertReads(
+    fun `Russian words are read`() = Board(CYRILLIC, GlideWords.load(asset("ru.words")), "cyrillic.bin").assertReads(
         "привет спасибо хорошо сегодня здравствуйте завтра человек работаю правильно Москва что-то пожалуйста клавиатура",
         otherwise = 1,
     )
 
     /**
-     * The network has never seen this layout, and the accents have no keys of their own on it. "práci" is on the
+     * The network has never seen a Czech swipe, and the accents have no keys of their own on it. "práci" is on the
      * same line as "pracuji".
      */
     @Test
-    fun `Czech words are read on a layout the network was not trained on`() =
-        Board(QWERTZ, GlideWords.load(asset("cs.words"))).assertReads(
+    fun `Czech words are read without Czech swipes to train on`() =
+        Board(QWERTZ, GlideWords.load(asset("cs.words")), "latin.bin").assertReads(
             "děkuji prosím dobrý zítra pracuji protože člověk počkej telefon opravdu nashledanou",
             otherwise = 2,
         )
@@ -98,7 +98,7 @@ class NeuralGlideTest {
     @Test
     fun `a word the user added can be swiped`() {
         val words = GlideWords.load(asset("ru.words"))
-        val board = Board(CYRILLIC, words.plus(listOf("Давноздукин"), -6f))
+        val board = Board(CYRILLIC, words.plus(listOf("Давноздукин"), -6f), "cyrillic.bin")
         assertEquals("Давноздукин", board.read("давноздукин").first())
     }
 
