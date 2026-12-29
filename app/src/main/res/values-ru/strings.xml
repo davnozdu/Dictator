@@ -2744,4 +2744,18 @@
     <string name="translate__missing">Не скачано: {language}</string>
     <string name="translate__failed">Не удалось перевести</string>
     <string name="translate__unsupported">Перевод недоступен на этом устройстве</string>
+
+    <!-- Dictator: its own updates -->
+    <string name="update__channel">Обновления приложения</string>
+    <string name="update__available">Доступна версия {version}</string>
+    <string name="update__tap_to_install">Нажмите, чтобы установить</string>
+    <string name="update__check_summary">Спросить на GitHub, есть ли версия новее</string>
+    <string name="update__checking">Проверяю…</string>
+    <string name="update__up_to_date">У вас последняя версия</string>
+    <string name="update__downloading">Скачивается обновление: {percent} %</string>
+    <string name="update__installing">Передано установщику Android</string>
+    <string name="update__install_failed">Не удалось установить обновление. Нажмите, чтобы повторить</string>
+    <string name="update__check_failed">Не удалось проверить обновления. Нажмите, чтобы повторить</string>
+    <string name="update__daily__label">Проверять обновления раз в день</string>
+    <string name="update__daily__summary">Сообщит о новой версии. Сам ничего не скачивает</string>
 </resources>

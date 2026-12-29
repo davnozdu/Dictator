@@ -1416,6 +1416,19 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "internal__settings_search_history",
             default = "",
         )
+        val updateCheckEnabled = boolean(
+            key = "internal__update_check_enabled",
+            default = true,
+        )
+        val updateCheckedAt = long(
+            key = "internal__update_checked_at",
+            default = 0L,
+        )
+        // The newest release a notification was shown for, so each is announced once.
+        val updateNotifiedCode = int(
+            key = "internal__update_notified_code",
+            default = 0,
+        )
         val versionOnInstall = string(
             key = "internal__version_on_install",
             default = VersionName.DEFAULT_RAW,

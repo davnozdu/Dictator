@@ -77,6 +77,9 @@ object SettingsSearchIndex {
         SettingsSearchEntry(R.string.settings__theme__title, R.string.settings__theme__title, Routes.Settings.Theme),
         SettingsSearchEntry(R.string.settings__typing__title, R.string.settings__typing__title, Routes.Settings.Typing),
         SettingsSearchEntry(R.string.about__version__title, R.string.about__title, Routes.Settings.About, anchor = "about__version__title"),
+        // Hand-added: these rows live in lib/update/UpdateUi.kt, where the generator does not look.
+        SettingsSearchEntry(R.string.ext__check_updates__title, R.string.about__title, Routes.Settings.About, anchor = "ext__check_updates__title"),
+        SettingsSearchEntry(R.string.update__daily__label, R.string.about__title, Routes.Settings.About, anchor = "update__daily__label"),
         SettingsSearchEntry(R.string.about__website__title, R.string.about__title, Routes.Settings.About, anchor = "about__website__title"),
         SettingsSearchEntry(R.string.about__changelog__title, R.string.about__title, Routes.Settings.About, anchor = "about__changelog__title"),
         SettingsSearchEntry(R.string.about__repository__title, R.string.about__title, Routes.Settings.About, anchor = "about__repository__title"),

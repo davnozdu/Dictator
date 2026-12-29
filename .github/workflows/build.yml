@@ -49,7 +49,10 @@ jobs:
 
       # Every run gets a higher version code, so each APK installs over the one before it.
       - name: Build
-        run: ./gradlew :app:assembleRelease --stacktrace -PprojectVersionCode=$((1000 + GITHUB_RUN_NUMBER))
+        run: |
+          version=(-PprojectVersionCode=$((1000 + GITHUB_RUN_NUMBER)))
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version+=("-PprojectVersionName=${GITHUB_REF_NAME#v}"); fi
+          ./gradlew :app:assembleRelease --stacktrace "${version[@]}"
 
       - name: Remove the signing key
         if: always()
@@ -68,12 +71,6 @@ jobs:
         with:
           name: Dictator-${{ github.run_number }}
           path: out/
-
-      - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" out/*.apk --title "Dictator ${GITHUB_REF_NAME#v}" --generate-notes
 
   tests:
     runs-on: ubuntu-latest
@@ -96,3 +93,24 @@ jobs:
         with:
           name: test-reports-${{ strategy.job-index }}
           path: '**/build/reports/tests/'
+
+  # A tag v1.2.0 becomes a release once everything above is green. The app reads the version code from the
+  # file's name (see AppUpdates), and the notes are the message of the tag.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [apk, tests]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Dictator-${{ github.run_number }}
+          path: out/
+      - run: |
+          git fetch --force --depth=1 origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          version="${GITHUB_REF_NAME#v}"
+          apk="Dictator-$version-$((1000 + GITHUB_RUN_NUMBER)).apk"
+          mv "out/Dictator-$GITHUB_RUN_NUMBER.apk" "$apk"
+          gh release create "$GITHUB_REF_NAME" "$apk" --verify-tag --title "Dictator $version" --notes-from-tag

@@ -47,6 +47,7 @@ import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.Routes
 import dev.patrickgold.florisboard.clipboardManager
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
+import dev.patrickgold.florisboard.lib.update.UpdatePreferences
 import dev.patrickgold.florisboard.lib.util.launchUrl
 import dev.patrickgold.jetpref.datastore.ui.Preference
 import org.florisboard.lib.android.stringRes
@@ -107,6 +108,7 @@ fun AboutScreen() = FlorisScreen {
                 }
             },
         )
+        UpdatePreferences()
         Preference(
             icon = Icons.Outlined.Public,
             modifier = Modifier.settingsSearchAnchor("about__website__title"),

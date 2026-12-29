@@ -2754,4 +2754,18 @@
     <string name="translate__missing">Není staženo: {language}</string>
     <string name="translate__failed">Překlad se nezdařil</string>
     <string name="translate__unsupported">Překlad není v tomto zařízení k dispozici</string>
+
+    <!-- Dictator: its own updates -->
+    <string name="update__channel">Aktualizace aplikace</string>
+    <string name="update__available">Je dostupná verze {version}</string>
+    <string name="update__tap_to_install">Klepnutím nainstalujete</string>
+    <string name="update__check_summary">Zeptá se GitHubu na novější verzi</string>
+    <string name="update__checking">Kontroluji…</string>
+    <string name="update__up_to_date">Máte nejnovější verzi</string>
+    <string name="update__downloading">Stahuje se aktualizace: {percent} %</string>
+    <string name="update__installing">Předáno instalátoru Androidu</string>
+    <string name="update__install_failed">Aktualizaci se nepodařilo nainstalovat. Klepnutím to zkusíte znovu</string>
+    <string name="update__check_failed">Aktualizace se nepodařilo zkontrolovat. Klepnutím to zkusíte znovu</string>
+    <string name="update__daily__label">Denně kontrolovat aktualizace</string>
+    <string name="update__daily__summary">Upozorní na novou verzi. Samo nic nestahuje</string>
 </resources>
