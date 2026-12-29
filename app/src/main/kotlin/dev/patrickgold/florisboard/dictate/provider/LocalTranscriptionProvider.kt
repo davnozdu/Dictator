@@ -175,30 +175,12 @@ class LocalTranscriptionProvider(
             // finds too little speech to cut it properly. See [LocalModelSpec.raisesQuietAudio].
             val samples = if (raisesQuietAudio) RecognizerInput.raiseQuiet(decoded) else decoded
 
-            val language = recognizerLanguage(request.language)
-
             if (streaming) {
                 return@withContext TranscriptionResult(tightened(transcribeStreaming(samples)))
             }
 
             val text = try {
-                val recognizer = RecognizerCache.acquire(modelDir, numThreads, language)
-                // Return the recognizer to the cache when done so a memory-pressure / idle unload can free
-                // it safely (never mid-decode) — see [RecognizerCache].
-                try {
-                    if (recognizer is GigaamEngine) recognizer.leanTo(helpers?.ownWords.orEmpty())
-                    val vadFile = File(modelDir, VAD)
-                    // Past what this model takes in one go, segment at speech pauses (VAD) so the tail
-                    // isn't dropped. Anything shorter takes the single-pass path — no VAD overhead, and
-                    // no seam for punctuation to fall through. See [maxSegmentSeconds].
-                    when {
-                        samples.size <= singlePassSamples -> decodeOnce(recognizer, samples)
-                        vadFile.exists() -> transcribeSegmented(recognizer, vadFile, samples)
-                        else -> decodeBounded(recognizer, samples)
-                    }
-                } finally {
-                    RecognizerCache.endUse()
-                }
+                recognized(samples, request.language)
             } catch (e: DictateApiException) {
                 throw e
             } catch (t: Throwable) {
@@ -213,6 +195,32 @@ class LocalTranscriptionProvider(
             val written = tightened(text)
             TranscriptionResult(helpers?.corrected(modelDir.name, written) ?: written)
         }
+
+    /** The words of a phrase that is in memory already, 16 kHz in one channel: what Raya hears and lets the keyboard write down. */
+    suspend fun hear(phrase: FloatArray, language: String?): String = withContext(Dispatchers.Default) {
+        startedNanos = System.nanoTime()
+        tightened(recognized(if (raisesQuietAudio) RecognizerInput.raiseQuiet(phrase) else phrase, language))
+    }
+
+    private fun recognized(samples: FloatArray, language: String?): String {
+        val recognizer = RecognizerCache.acquire(modelDir, numThreads, recognizerLanguage(language))
+        // Return the recognizer to the cache when done so a memory-pressure / idle unload can free
+        // it safely (never mid-decode) — see [RecognizerCache].
+        try {
+            if (recognizer is GigaamEngine) recognizer.leanTo(helpers?.ownWords.orEmpty())
+            val vadFile = File(modelDir, VAD)
+            // Past what this model takes in one go, segment at speech pauses (VAD) so the tail
+            // isn't dropped. Anything shorter takes the single-pass path — no VAD overhead, and
+            // no seam for punctuation to fall through. See [maxSegmentSeconds].
+            return when {
+                samples.size <= singlePassSamples -> decodeOnce(recognizer, samples)
+                vadFile.exists() -> transcribeSegmented(recognizer, vadFile, samples)
+                else -> decodeBounded(recognizer, samples)
+            }
+        } finally {
+            RecognizerCache.endUse()
+        }
+    }
 
     /**
      * Loads this model into the recognizer cache and hands it straight back, so the next [transcribe] finds

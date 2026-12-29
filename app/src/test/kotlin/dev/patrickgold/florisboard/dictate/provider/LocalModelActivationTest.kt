@@ -147,6 +147,17 @@ class LocalModelActivationTest {
     }
 
     @Test
+    fun `a talk needs one model that knows all its languages`() {
+        val russian = LocalModelCatalog.GIGAAM_DEV_RU_EN.id
+        val european = LocalModelCatalog.FLUID_SPEECH_PRO.id
+        fun model(languages: List<String>, vararg onDisk: String) = LocalModelActivation.forTalk(languages, installed(*onDisk))
+        assertEquals(european, model(listOf("ru", "cs"), russian, european))
+        assertEquals(russian, model(listOf("ru", "en"), russian))
+        assertNull(model(listOf("ru", "cs"), russian))
+        assertNull(model(emptyList(), russian, european))
+    }
+
+    @Test
     fun `a blank pick counts as the default model when that is on disk`() {
         val default = ProviderRegistry.LOCAL.defaultTranscriptionModel!!
         val other = LocalModelCatalog.all.first { !it.isStreaming && it.id != default }.id

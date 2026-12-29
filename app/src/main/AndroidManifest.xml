@@ -188,6 +188,13 @@
             android:exported="true"
             tools:ignore="ExportedReceiver" />
 
+        <!-- The speech models of the keyboard for Raya: a talk with a Czech, and the Russian model without a second copy.
+             It checks by her key who asks -->
+        <service
+            android:name="dev.patrickgold.florisboard.dictate.RayaHearingService"
+            android:exported="true"
+            tools:ignore="ExportedService" />
+
         <!-- Main App Activity -->
         <activity
             android:name="dev.patrickgold.florisboard.app.FlorisAppActivity"

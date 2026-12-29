@@ -74,6 +74,13 @@ object LocalModelActivation {
         return better.firstOrNull { !it.isStreaming && speaks(it.id, language) && isModelInstalled(it.id) }?.id ?: picked
     }
 
+    /** The model for a talk of people who speak [languages], where nobody says who speaks next; null while none on the phone knows them all. */
+    fun forTalk(languages: List<String>, isModelInstalled: (String) -> Boolean): String? {
+        if (languages.isEmpty()) return null
+        val better = languages.flatMap { LocalModelCatalog.forSetup(it).picks } + LocalModelCatalog.batchOnly
+        return better.firstOrNull { !it.isStreaming && languages.all { code -> code in it.languages } && isModelInstalled(it.id) }?.id
+    }
+
     /** Whether the model knows [language]; true where that cannot be told. */
     fun speaks(modelId: String, language: String?): Boolean {
         val code = language?.lowercase()?.substringBefore('-')?.substringBefore('_')?.ifBlank { null } ?: return true
