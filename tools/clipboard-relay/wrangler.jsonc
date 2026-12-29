@@ -1,0 +1,10 @@
+{
+  "name": "dictator-clipboard",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Only SQLite-backed objects are part of the free plan.
+  "durable_objects": { "bindings": [{ "name": "CLIPBOARD", "class_name": "Clipboard" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Clipboard"] }]
+}

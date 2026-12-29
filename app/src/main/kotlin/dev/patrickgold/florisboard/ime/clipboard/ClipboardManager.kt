@@ -24,6 +24,7 @@ import android.net.Uri
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.appContext
+import dev.patrickgold.florisboard.dictate.clipboard.SharedClip
 import dev.patrickgold.florisboard.editorInstance
 import dev.patrickgold.florisboard.ime.clipboard.provider.ClipboardFileStorage
 import dev.patrickgold.florisboard.ime.clipboard.provider.ClipboardHistoryDao
@@ -163,6 +164,9 @@ class ClipboardManager(
             primaryClipFlow.value = v
         }
 
+    /** The computer's clipboard, if one is joined with this one. */
+    val sharing = ClipboardSharing(context, ioScope, ::receive)
+
     init {
         systemClipboardManager.addPrimaryClipChangedListener(this)
         seedPrimaryClipFromSystem()
@@ -175,6 +179,7 @@ class ClipboardManager(
     }
 
     fun initializeForContext(context: Context) {
+        sharing.load()
         ioScope.launch {
             if (clipHistoryDb == null) {
                 clipHistoryDb = ClipboardHistoryDatabase.new(context.applicationContext)
@@ -264,6 +269,7 @@ class ClipboardManager(
                     val item = ClipboardItem.fromClipData(appContext, systemPrimaryClip, cloneUri = true)
                     primaryClip = item
                     insertOrMoveBeginning(item)
+                    sharing.copied(item)
                 }
             }
         }
@@ -342,6 +348,18 @@ class ClipboardManager(
     private fun addNewClip(item: ClipboardItem) {
         insertOrMoveBeginning(item)
         updatePrimaryClip(item)
+        sharing.copied(item)
+    }
+
+    /**
+     * Takes over what was copied on the computer. All of it goes into the history; the last one becomes the
+     * current clip, unless something was copied here after it.
+     */
+    private fun receive(clips: List<SharedClip>) {
+        val items = clips.map { ClipboardItem.text(it.text).copy(creationTimestampMs = it.at, isRemoteDevice = true) }
+        items.forEach(::insertOrMoveBeginning)
+        val latest = items.maxByOrNull { it.creationTimestampMs } ?: return
+        if (latest.creationTimestampMs > (primaryClip?.creationTimestampMs ?: 0L)) updatePrimaryClip(latest)
     }
 
     /**

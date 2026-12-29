@@ -106,6 +106,7 @@ object SettingsSearchIndex {
         SettingsSearchEntry(R.string.pref__clipboard__sync_from_system_clipboard__label, R.string.settings__clipboard__title, Routes.Settings.Clipboard, anchor = "pref__clipboard__sync_from_system_clipboard__label"),
         SettingsSearchEntry(R.string.pref__clipboard__sync_to_system_clipboard__label, R.string.settings__clipboard__title, Routes.Settings.Clipboard, anchor = "pref__clipboard__sync_to_system_clipboard__label"),
         SettingsSearchEntry(R.string.pref__clipboard__group_clipboard_suggestion__label, R.string.settings__clipboard__title, Routes.Settings.Clipboard),
+        SettingsSearchEntry(R.string.pref__clipboard__shared__label, R.string.settings__clipboard__title, Routes.Settings.Clipboard, anchor = "pref__clipboard__shared__label"),
         SettingsSearchEntry(R.string.pref__clipboard__suggestion_enabled__label, R.string.settings__clipboard__title, Routes.Settings.Clipboard, anchor = "pref__clipboard__suggestion_enabled__label"),
         SettingsSearchEntry(R.string.pref__clipboard__strip_tracking_params__label, R.string.settings__clipboard__title, Routes.Settings.Clipboard, anchor = "pref__clipboard__strip_tracking_params__label"),
         SettingsSearchEntry(R.string.pref__clipboard__trim_on_copy__label, R.string.settings__clipboard__title, Routes.Settings.Clipboard, anchor = "pref__clipboard__trim_on_copy__label",

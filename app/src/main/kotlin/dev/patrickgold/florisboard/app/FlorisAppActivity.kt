@@ -48,6 +48,8 @@ import dev.patrickgold.florisboard.app.apptheme.FlorisAppTheme
 import dev.patrickgold.florisboard.app.ext.ExtensionImportScreenType
 import dev.patrickgold.florisboard.appContext
 import dev.patrickgold.florisboard.cacheManager
+import dev.patrickgold.florisboard.dictate.clipboard.ClipboardLink
+import dev.patrickgold.florisboard.ime.clipboard.ClipboardSharing
 import dev.patrickgold.florisboard.lib.FlorisLocale
 import dev.patrickgold.florisboard.lib.compose.LocalPreviewFieldController
 import dev.patrickgold.florisboard.lib.compose.PreviewKeyboardField
@@ -247,7 +249,13 @@ class FlorisAppActivity : ComponentActivity() {
                 if (intent.getBooleanExtra(EXTRA_REWORDING_SETUP_ON_TOP, false)) {
                     navController.navigate(Routes.Settings.DictateRewordingSetup) { launchSingleTop = true }
                 } else if (intent.action == Intent.ACTION_VIEW && intent.categories?.contains(Intent.CATEGORY_BROWSABLE) == true) {
-                    navController.handleDeepLink(intent)
+                    val clipboard = intent.dataString?.let(ClipboardLink::parse)
+                    if (clipboard != null) {
+                        ClipboardSharing.offered.value = clipboard
+                        navController.navigate(Routes.Settings.Clipboard) { launchSingleTop = true }
+                    } else {
+                        navController.handleDeepLink(intent)
+                    }
                 } else {
                     val data = if (intent.action == Intent.ACTION_VIEW) {
                         intent.data!!

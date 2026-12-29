@@ -180,6 +180,10 @@ fun ClipboardScreen() = FlorisScreen {
             )
         }
 
+        PreferenceGroup(title = stringRes(R.string.pref__clipboard__group_shared__label)) {
+            SharedClipboardPreference()
+        }
+
         PreferenceGroup(title = stringRes(R.string.pref__clipboard__group_clipboard_suggestion__label)) {
             SwitchPreference(
                 prefs.clipboard.suggestionEnabled,
