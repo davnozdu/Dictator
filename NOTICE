@@ -12,6 +12,13 @@ The GigaAM engine in app/src/main/cpp/gigaam comes from LLM-dict
 (https://github.com/davnozdu/LLM-dict), Copyright (c) 2026 davnozdu, MIT License,
 see the LICENSE file there.
 
+The words offered for swipes, app/src/main/assets/ime/glide, are counted by
+tools/glide-net/words.py from the OPUS OpenSubtitles frequency lists named below
+and checked against the Hunspell dictionaries of github.com/wooorm/dictionaries:
+Russian, Copyright (c) 1997-2008 Alexander I. Lebedev (BSD style license), and
+Czech, by Miroslav Posta and others (GPL). The dictionaries themselves are not
+included.
+
 ================================================================================
 
 Dictate Keyboard

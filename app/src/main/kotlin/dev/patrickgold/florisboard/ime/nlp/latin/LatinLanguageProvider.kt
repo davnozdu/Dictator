@@ -2475,6 +2475,8 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         }
     }
 
+    override suspend fun getPersonalWords(subtype: Subtype): Collection<String> = userGlideWords(subtype).keys
+
     override suspend fun getFrequencyForWord(subtype: Subtype, word: String): Double {
         val bundled = wordDataFor(subtype)[word]
         if (bundled != null) return bundled / 255.0

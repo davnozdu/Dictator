@@ -46,7 +46,11 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
     private val subtypeManager by context.subtypeManager()
 
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-    private var glideTypingClassifier = StatisticalGlideTypingClassifier(context)
+    private val planting = Dispatchers.Default.limitedParallelism(1)
+
+    // One at a time, so that two words swiped in quick succession are committed in the order they were swiped.
+    private val reading = Dispatchers.Default.limitedParallelism(1)
+    private val glideTypingClassifier = NeuralGlideTypingClassifier(context)
     private var lastTime = System.currentTimeMillis()
 
     init {
@@ -58,9 +62,7 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
     }
 
     override fun onGlideComplete(data: GlideTypingGesture.Detector.PointerData) {
-        updateSuggestionsAsync(MAX_SUGGESTION_COUNT, true) {
-            glideTypingClassifier.clear()
-        }
+        updateSuggestionsAsync(MAX_SUGGESTION_COUNT, true)
     }
 
     override fun onGlideCancelled() {
@@ -68,13 +70,11 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
     }
 
     override fun onGlideAddPoint(point: GlideTypingGesture.Detector.Position) {
-        val normalized = GlideTypingGesture.Detector.Position(point.x, point.y)
-
-        this.glideTypingClassifier.addGesturePoint(normalized)
+        glideTypingClassifier.addGesturePoint(point)
 
         val time = System.currentTimeMillis()
         if (prefs.glide.showPreview.get() && time - lastTime > prefs.glide.previewRefreshDelay.get()) {
-            updateSuggestionsAsync(1, false) {}
+            updateSuggestionsAsync(1, false)
             lastTime = time
         }
     }
@@ -83,9 +83,10 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
      * Change the layout of the internal gesture classifier
      */
     fun setLayout(keys: List<TextKey>) {
-        if (keys.isNotEmpty()) {
-            glideTypingClassifier.setLayout(keys, subtypeManager.activeSubtype)
-        }
+        if (keys.isEmpty()) return
+        val subtype = subtypeManager.activeSubtype
+        // In order and off the main thread: the words of a language take a moment to read.
+        scope.launch(planting) { glideTypingClassifier.setLayout(keys, subtype) }
     }
 
     /**
@@ -97,7 +98,7 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
      * moment a word is added, so it does not race with a gesture in practice.
      */
     fun invalidateWordData() {
-        scope.launch {
+        scope.launch(planting) {
             glideTypingClassifier.invalidateWordData(subtypeManager.activeSubtype)
         }
     }
@@ -106,18 +107,14 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
      * Asks gesture classifier for suggestions and then passes that on to the smartbar.
      * Also commits the most confident suggestion if [commit] is set. All happens on an async executor.
      * NB: only fetches [MAX_SUGGESTION_COUNT] suggestions.
-     *
-     * @param callback Called when this function completes. Takes a boolean, which indicates if suggestions
-     * were successfully set.
      */
-    private fun updateSuggestionsAsync(maxSuggestionsToShow: Int, commit: Boolean, callback: (Boolean) -> Unit) {
-        if (!glideTypingClassifier.ready) {
-            callback.invoke(false)
-            return
-        }
+    private fun updateSuggestionsAsync(maxSuggestionsToShow: Int, commit: Boolean) {
+        // Copied out at once: the next swipe may begin before this one has been read.
+        val points = glideTypingClassifier.points(finished = commit)
+        if (!glideTypingClassifier.ready) return
 
-        scope.launch(Dispatchers.Default) {
-            val suggestions = glideTypingClassifier.getSuggestions(MAX_SUGGESTION_COUNT, true)
+        scope.launch(reading) {
+            val suggestions = glideTypingClassifier.suggest(points, MAX_SUGGESTION_COUNT)
 
             withContext(Dispatchers.Main) {
                 val suggestionList = buildList {
@@ -135,7 +132,6 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
                 if (commit && suggestions.isNotEmpty()) {
                     keyboardManager.commitGesture(suggestions.first())
                 }
-                callback.invoke(true)
             }
         }
     }

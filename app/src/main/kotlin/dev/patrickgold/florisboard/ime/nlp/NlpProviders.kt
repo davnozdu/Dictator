@@ -197,6 +197,9 @@ interface SuggestionProvider : NlpProvider {
      */
     suspend fun getFrequencyForWord(subtype: Subtype, word: String): Double
 
+    /** The words the user added themselves, for a glide typing that brings the words of the language on its own. */
+    suspend fun getPersonalWords(subtype: Subtype): Collection<String> = emptyList()
+
     /**
      * When initializing composing text given a new context, the suggestion engine determines the composing range.
      * The default behavior gets the last word according to the current subtype's primaryLocale.
