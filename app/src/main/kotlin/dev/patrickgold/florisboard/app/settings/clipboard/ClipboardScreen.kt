@@ -106,14 +106,14 @@ fun ClipboardScreen() = FlorisScreen {
                 enabledIf = { prefs.clipboard.historyEnabled isEqualTo true },
             )
             DialogSliderPreference(
-                prefs.clipboard.historyAutoCleanOldAfter,
+                prefs.clipboard.historyKeepDays,
                 icon = Icons.Default.Timer,
                 modifier = Modifier.settingsSearchAnchor("pref__clipboard__clean_up_after__label"),
                 title = stringRes(R.string.pref__clipboard__clean_up_after__label),
-                valueLabel = { pluralsRes(R.plurals.unit__minutes__written, it, "v" to it) },
-                min = 0,
-                max = 120,
-                stepIncrement = 5,
+                valueLabel = { pluralsRes(R.plurals.unit__days__written, it, "v" to it) },
+                min = 1,
+                max = 60,
+                stepIncrement = 1,
                 enabledIf = { prefs.clipboard.historyEnabled isEqualTo true && prefs.clipboard.historyAutoCleanOldEnabled isEqualTo true },
             )
             SwitchPreference(
@@ -149,9 +149,9 @@ fun ClipboardScreen() = FlorisScreen {
                 modifier = Modifier.settingsSearchAnchor("pref__clipboard__max_history_size__label"),
                 title = stringRes(R.string.pref__clipboard__max_history_size__label),
                 valueLabel = { pluralsRes(R.plurals.unit__items__written, it, "v" to it) },
-                min = 5,
-                max = 100,
-                stepIncrement = 5,
+                min = 50,
+                max = 1000,
+                stepIncrement = 50,
                 enabledIf = { prefs.clipboard.historyEnabled isEqualTo true && prefs.clipboard.historySizeLimitEnabled isEqualTo true },
             )
 

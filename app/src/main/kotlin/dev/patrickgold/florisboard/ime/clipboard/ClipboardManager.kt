@@ -411,7 +411,7 @@ class ClipboardManager(
         val itemsToRemove = mutableSetOf<ClipboardItem>()
         if (prefs.clipboard.historyAutoCleanOldEnabled.get()) {
             val nonPinnedItems = clipHistory.recent + clipHistory.other
-            val expiryTime = System.currentTimeMillis() - (prefs.clipboard.historyAutoCleanOldAfter.get() * 60 * 1000)
+            val expiryTime = clipExpiryTime(System.currentTimeMillis(), prefs.clipboard.historyKeepDays.get())
             itemsToRemove.addAll(nonPinnedItems.filter { it.creationTimestampMs < expiryTime })
         }
         if (prefs.clipboard.historyAutoCleanSensitiveEnabled.get()) {

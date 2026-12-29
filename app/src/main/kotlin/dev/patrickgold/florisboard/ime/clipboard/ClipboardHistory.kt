@@ -17,6 +17,7 @@
 package dev.patrickgold.florisboard.ime.clipboard
 
 import dev.patrickgold.florisboard.ime.clipboard.provider.ClipboardItem
+import java.util.concurrent.TimeUnit
 
 data class ClipboardHistory(val all: List<ClipboardItem>) {
     companion object {
@@ -32,3 +33,6 @@ data class ClipboardHistory(val all: List<ClipboardItem>) {
     val recent = unpinned.filter { (now - it.creationTimestampMs) < RECENT_TIMESPAN_MS }
     val other = unpinned.filter { (now - it.creationTimestampMs) >= RECENT_TIMESPAN_MS }
 }
+
+/** Clips copied before this moment have outlived a history that keeps [keepDays] days. */
+internal fun clipExpiryTime(now: Long, keepDays: Int): Long = now - TimeUnit.DAYS.toMillis(keepDays.toLong())

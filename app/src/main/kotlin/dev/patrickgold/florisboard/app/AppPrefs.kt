@@ -139,7 +139,7 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
         val historyEnabled = boolean(
             key = "clipboard__history_enabled",
-            default = false,
+            default = true,
         )
         val historyNumGridColumnsPortrait = int(
             key = "clipboard__history_num_grid_columns_portrait",
@@ -166,19 +166,21 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
         val historyAutoCleanOldEnabled = boolean(
             key = "clipboard__history_auto_clean_old_enabled",
-            default = false,
+            default = true,
         )
-        val historyAutoCleanOldAfter = int(
-            key = "clipboard__history_auto_clean_old_after",
-            default = 20,
+        // Dictator keeps days, not minutes, so this is a key of its own rather than the minutes one reread.
+        val historyKeepDays = int(
+            key = "clipboard__history_keep_days",
+            default = 7,
         )
+        // On, because the history now lives for days: what an app marks as a password must not.
         val historyAutoCleanSensitiveEnabled = boolean(
             key = "clipboard__history_auto_clean_sensitive_enabled",
-            default = false,
+            default = true,
         )
         val historyAutoCleanSensitiveAfter = int(
             key = "clipboard__history_auto_clean_sensitive_after",
-            default = 20,
+            default = 60,
         )
         val historySizeLimitEnabled = boolean(
             key = "clipboard__history_size_limit_enabled",
@@ -186,7 +188,7 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
         val historySizeLimit = int(
             key = "clipboard__history_size_limit",
-            default = 20,
+            default = 500,
         )
         val historyHideOnPaste = boolean(
             key = "clipboard__history_hide_on_paste",

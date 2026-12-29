@@ -1962,6 +1962,10 @@
     <string name="unit__display_pixel_per_seconds__symbol" translatable="false">{v} dp/s</string>
 
     <!-- Unit strings (written words) -->
+    <plurals name="unit__days__written">
+        <item quantity="one">{v} day</item>
+        <item quantity="other">{v} days</item>
+    </plurals>
     <plurals name="unit__hours__written">
         <item quantity="one">{v} hour</item>
         <item quantity="other">{v} hours</item>

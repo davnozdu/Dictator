@@ -1228,6 +1228,12 @@
     <string name="enum__utility_key_action__dynamic_switch_language_emojis" comment="Enum value label">Dynamicky: Přepnout na emoji / Přepnout jazyk</string>
     <!-- Unit strings (symbols) -->
     <!-- Unit strings (written words) -->
+    <plurals name="unit__days__written">
+        <item quantity="one">{v} den</item>
+        <item quantity="few">{v} dny</item>
+        <item quantity="many">{v} dne</item>
+        <item quantity="other">{v} dní</item>
+    </plurals>
     <plurals name="unit__hours__written">
         <item quantity="one">{v} hodina</item>
         <item quantity="few">{v} hodiny</item>

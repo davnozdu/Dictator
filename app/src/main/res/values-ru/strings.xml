@@ -1218,6 +1218,12 @@
     <string name="enum__utility_key_action__dynamic_switch_language_emojis" comment="Enum value label">Динамическое: переключиться на эмодзи / переключить язык</string>
     <!-- Unit strings (symbols) -->
     <!-- Unit strings (written words) -->
+    <plurals name="unit__days__written">
+        <item quantity="one">{v} день</item>
+        <item quantity="few">{v} дня</item>
+        <item quantity="many">{v} дней</item>
+        <item quantity="other">{v} дня</item>
+    </plurals>
     <plurals name="unit__hours__written">
         <item quantity="one">{v} час</item>
         <item quantity="few">{v} часа</item>
