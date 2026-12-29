@@ -21,9 +21,10 @@ The code measured is the code of the app; the time is that of one core of an App
 
 ## Files
 
-- `words.py` makes `<lang>.words`. Languages without one use their typing dictionary.
+- `prepare.py` downloads the swipes and cuts them into frames, `train.py` trains the network (both on a GPU machine).
 - `export.py` turns a trained network into `<script>.bin`.
+- `words.py` makes `<lang>.words`. Languages without one use their typing dictionary.
 
-The swipes are those of the NeuroSwipe contest (Yandex Cup 2023). They are public but came without a license.
-`cyrillic.bin` and `ru.words`, which are made from them, are therefore not in this repository for now; without them
-swipes are read the old way and the tests that need them are skipped.
+`cyrillic.bin` and `ru.words` are made from the swipes of the NeuroSwipe contest (Yandex Cup 2023). Those are public
+but came without a licence. The swipes themselves are not in this repository. Without the two files swipes are read
+the old way and the tests that need them are skipped.

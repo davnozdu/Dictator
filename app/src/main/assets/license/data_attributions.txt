@@ -37,6 +37,14 @@ each language's context tables use (cited in section 2 below). For Polish, the L
 decide which spellings without diacritics are words of their own.
 
 
+Files: ime/glide/ru.words, ime/glide/cs.words, ime/glide/cyrillic.bin
+
+The words a swipe can be read as, and the network that reads Russian swipes. The words are counted in the OPUS
+OpenSubtitles lists above and spelled as the Hunspell dictionaries of github.com/wooorm/dictionaries spell them. The
+Russian counts and the network also come from the swipes of the NeuroSwipe contest (Yandex Cup 2023), which were
+published without a stated licence; the swipes themselves are not redistributed.
+
+
 2. Word-pair and word-triple frequency data for context (autocorrect Tier 2, prediction)
 ----------------------------------------------------------------------------------------
 Files: ime/dict/<lang>_bigrams.txt   (bundled English; other languages downloaded on demand)
