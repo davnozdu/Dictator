@@ -55,6 +55,17 @@ class TranslationInsertionTest : FunSpec({
         TranslationInsertion.edit("HelloKopiertext", written, "Hello world") shouldBe null
     }
 
+    test("a marked text gives its place to the translation, and an emptied bar gives it back") {
+        val mine = "Приду в пять"
+        // Exactly in its place: no separator, even right behind a word or a bracket.
+        TranslationInsertion.edit("($mine", mine, "Přijdu v pět", original = mine) shouldBe Edit(mine.length, "Přijdu v pět")
+        TranslationInsertion.edit("(Přijdu v pět", "Přijdu v pět", "", original = mine) shouldBe Edit(12, mine)
+        // The bar was emptied before anything was translated.
+        apply(mine, TranslationInsertion.edit(mine, mine, "", original = mine)) shouldBe mine
+        // The app changed the text meanwhile: it is not ours any more.
+        TranslationInsertion.edit("$mine!", mine, "Přijdu v pět", original = mine) shouldBe null
+    }
+
     test("a line break in the result is replaced with it like any other character") {
         val first = TranslationInsertion.edit("Hi\n", null, "Hello\nHow")
         apply("Hi\n", first) shouldBe "Hi\nHello\nHow"

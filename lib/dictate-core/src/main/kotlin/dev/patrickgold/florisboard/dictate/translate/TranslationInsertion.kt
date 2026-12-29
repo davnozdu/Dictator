@@ -32,10 +32,14 @@ object TranslationInsertion {
      * last edit wrote, separator included — and [textBeforeCursor] as the field reports it now.
      * An empty [translation] removes the previous result. `null` when [previous] is no longer in front
      * of the cursor, so the field is not ours to change any more.
+     *
+     * [original]: the user's own text that stood there and was marked to be translated. The translation takes
+     * exactly its place, and an empty one gives it back.
      */
-    fun edit(textBeforeCursor: String, previous: String?, translation: String): Edit? {
+    fun edit(textBeforeCursor: String, previous: String?, translation: String, original: String? = null): Edit? {
         val ours = previous.orEmpty()
         if (!textBeforeCursor.endsWith(ours)) return null
+        if (original != null) return Edit(ours.length, translation.ifEmpty { original })
         if (translation.isEmpty()) return Edit(ours.length, "")
         val before = textBeforeCursor.dropLast(ours.length)
         return Edit(ours.length, separatorAfter(before) + translation)

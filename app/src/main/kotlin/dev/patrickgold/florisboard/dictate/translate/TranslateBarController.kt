@@ -111,8 +111,8 @@ class TranslateBarController(
         /** Numbers of that query are missing in what was written. */
         var doubt = false
 
-        /** It took the place of a marked text, and stands exactly where that stood. */
-        var replaces = false
+        /** The marked text whose place the translation takes; an emptied bar gives it back. */
+        var original: String? = null
     }
 
     private var segment = Segment()
@@ -164,7 +164,7 @@ class TranslateBarController(
         ownEditUntil = SystemClock.uptimeMillis() + OWN_EDIT_WINDOW_MS
         if (!editorInstance.setSelection(end, end)) return ""
         segment.written = chosen
-        segment.replaces = true
+        segment.original = chosen
         return chosen
     }
 
@@ -434,8 +434,7 @@ class TranslateBarController(
         val previous = segment.written
         // One character more than we wrote, so the separator can see what stands in front of it.
         val before = ic.getTextBeforeCursor((previous?.length ?: 0) + 1, 0)?.toString().orEmpty()
-        val edit = TranslationInsertion.edit(before, previous, translation)
-            ?.let { if (segment.replaces) it.copy(text = translation) else it }
+        val edit = TranslationInsertion.edit(before, previous, translation, segment.original)
         if (edit == null) {
             // Our last result is no longer in front of the cursor: the app's text changed under the bar
             // (issue #433). The keys go back to the app, as after a tap into it, and a tap on the bar starts
@@ -452,6 +451,8 @@ class TranslateBarController(
         editorInstance.replaceTextBeforeCursor(edit.deleteBefore, edit.text)
         segment.written = edit.text.ifEmpty { null }
         segment.writtenFor = forQuery
+        // The user's own text is back in its place: what is typed next goes behind it, not over it.
+        if (translation.isEmpty() && segment.original != null && segment === this.segment) this.segment = Segment()
     }
 
     companion object {
