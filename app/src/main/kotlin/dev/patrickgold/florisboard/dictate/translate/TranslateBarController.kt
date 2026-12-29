@@ -393,7 +393,13 @@ class TranslateBarController(
     private suspend fun translateAndWrite(segment: Segment, text: String, live: Boolean): Boolean {
         if (text.isBlank()) {
             write(segment, "", text, live)
-            _state.update { it.copy(status = Status.Idle, detected = null, turned = null) }
+            _state.update {
+                // Without Raya or her model an empty bar has to say so too: it is what one sees on opening it.
+                val lasting = (it.status as? Status.Trouble)?.takeIf { trouble ->
+                    trouble.why == RayaTranslator.Trouble.NO_RAYA || trouble.why == RayaTranslator.Trouble.NO_MODEL
+                }
+                it.copy(status = lasting ?: Status.Idle, detected = null, turned = null)
+            }
             return true
         }
         val current = _state.value
