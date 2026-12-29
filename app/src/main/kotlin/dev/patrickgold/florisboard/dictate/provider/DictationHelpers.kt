@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
  * is downloaded when they are switched on, and never stand in the way: whatever goes wrong in them, the
  * dictation goes on without them.
  */
-internal class DictationHelpers(private val models: File, private val ownVoice: Boolean, private val correct: Boolean) {
+class DictationHelpers(private val models: File, private val ownVoice: Boolean, private val correct: Boolean) {
     constructor(context: Context, ownVoice: Boolean, correct: Boolean) :
         this(LocalTranscriptionProvider.modelsRoot(context), ownVoice, correct)
 
