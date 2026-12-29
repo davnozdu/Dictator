@@ -42,9 +42,13 @@ internal class CorrectionModel(dir: File, threads: Int) : Closeable {
         decoder.close()
     }
 
-    fun correct(text: String): String {
+    /** [own]: the user's names and terms, which are right as they are. */
+    fun correct(text: String, own: List<String> = emptyList()): String {
         if (text.isBlank()) return text
-        return chunks(text).joinToString(" ") { chunk -> TextGuard.merge(chunk, rewrite(chunk) ?: chunk, words::contains) }
+        val names = own.flatMapTo(HashSet()) { name -> name.split(' ', '-').map { TextGuard.core(it).replace('ё', 'е') } }
+        return chunks(text).joinToString(" ") { chunk ->
+            TextGuard.merge(chunk, rewrite(chunk) ?: chunk) { it in names || words.contains(it) }
+        }
     }
 
     /** What the model makes of [text], or null when it is too long for it. */

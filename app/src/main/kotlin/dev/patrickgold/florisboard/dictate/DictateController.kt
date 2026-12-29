@@ -6426,6 +6426,7 @@ object DictateController {
         context,
         ownVoice = prefs.dictate.ownVoiceOnly.get() && DictationHelpers.isInstalled(context, LocalModelCatalog.SPEAKER),
         correct = prefs.dictate.correctDictation.get() && DictationHelpers.isInstalled(context, LocalModelCatalog.CORRECTION),
+        words = SharedWords::all,
     )
 
     /** The engine [localFallbackProvider] hands a failed request to, and the model it runs (#457). */

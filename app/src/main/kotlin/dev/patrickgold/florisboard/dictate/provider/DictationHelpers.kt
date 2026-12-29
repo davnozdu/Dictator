@@ -20,9 +20,18 @@ import kotlinx.coroutines.launch
  * is downloaded when they are switched on, and never stand in the way: whatever goes wrong in them, the
  * dictation goes on without them.
  */
-class DictationHelpers(private val models: File, private val ownVoice: Boolean, private val correct: Boolean) {
-    constructor(context: Context, ownVoice: Boolean, correct: Boolean) :
-        this(LocalTranscriptionProvider.modelsRoot(context), ownVoice, correct)
+class DictationHelpers(
+    private val models: File,
+    private val ownVoice: Boolean,
+    private val correct: Boolean,
+    /** The user's names and terms; asked for where the recording is written down, never on the main thread. */
+    private val words: () -> List<String> = { emptyList() },
+) {
+    constructor(context: Context, ownVoice: Boolean, correct: Boolean, words: () -> List<String>) :
+        this(LocalTranscriptionProvider.modelsRoot(context), ownVoice, correct, words)
+
+    /** What the recognizer leans to and the correction leaves alone. */
+    val ownWords: List<String> by lazy { attempt("list of words", words).orEmpty() }
 
     /** [audio] without the phrases somebody else said, once the user's voice is known. */
     fun ownSpeech(audio: FloatArray): FloatArray {
@@ -54,7 +63,7 @@ class DictationHelpers(private val models: File, private val ownVoice: Boolean, 
     /** [text] with its commas, capitals, endings and misheard words put right. Russian only. */
     fun corrected(modelId: String, text: String): String {
         if (!correct || !correctable(modelId, text)) return text
-        return attempt("correction") { correction(models) { it.correct(text) } } ?: text
+        return attempt("correction") { correction(models) { it.correct(text, ownWords) } } ?: text
     }
 
     /** Loads the correction while the user is still speaking. */

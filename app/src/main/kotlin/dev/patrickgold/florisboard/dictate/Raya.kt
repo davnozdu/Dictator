@@ -8,12 +8,18 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import android.widget.Toast
 import dev.patrickgold.florisboard.FlorisImeService
 import dev.patrickgold.florisboard.editorInstance
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** The way to Raya, the voice assistant of the same owner, and back. */
 internal object Raya {
@@ -133,15 +139,40 @@ class RayaFieldReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         // Who asks is known since Android 14, and only when the asker lets it be known.
         if (!isOrderedBroadcast || Build.VERSION.SDK_INT < 34 || !Raya.isShe(context, sentFromUid)) return
+        if (intent.hasExtra(WORDS)) {
+            words(context, intent)
+            return
+        }
         val app = FlorisImeService.fieldForRaya() ?: return
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)
         if (text != null && !FlorisImeService.writeForRaya(text, instead = intent.getBooleanExtra(INSTEAD, false))) return
         setResult(Activity.RESULT_OK, app, null)
     }
 
+    /** The two know the same names and words, see [SharedWords]. */
+    private fun words(context: Context, intent: Intent) {
+        fun list(name: String) = intent.getStringArrayListExtra(name).orEmpty().take(100).map { it.take(48) }
+        val app = context.applicationContext
+        val answer = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val all = withTimeoutOrNull(4_000) { SharedWords.exchange(app, list(WORDS), list(FORGET)) }
+                if (all != null) answer.setResult(Activity.RESULT_OK, null, Bundle().apply { putStringArrayList(WORDS, ArrayList(all)) })
+            } catch (e: Exception) {
+                Log.w("Raya", "the words were not exchanged: $e")
+            } finally {
+                answer.finish()
+            }
+        }
+    }
+
     private companion object {
         /** In the place of what she wrote last. */
         const val INSTEAD = "instead"
+
+        /** What she was taught, and in the answer all there are. */
+        const val WORDS = "words"
+        const val FORGET = "forget"
     }
 }
 

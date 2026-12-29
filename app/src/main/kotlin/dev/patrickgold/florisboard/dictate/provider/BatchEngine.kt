@@ -80,6 +80,18 @@ internal class GigaamEngine(weights: File, tokens: File) : BatchEngine {
     )
     private var warm = false
 
+    /** The words that [leanTo] was built of. */
+    private var own: List<String> = emptyList()
+    private var leaning: OwnWords? = null
+
+    /** The names and terms of the user, which are likely to be said. */
+    @Synchronized
+    fun leanTo(words: List<String>) {
+        if (words == own) return
+        own = words
+        leaning = if (words.isEmpty()) null else OwnWords(words, vocabulary.tokens)
+    }
+
     init {
         val size = GigaamNative.vocabSize(handle)
         if (size != vocabulary.tokens.size) {
@@ -101,7 +113,30 @@ internal class GigaamEngine(weights: File, tokens: File) : BatchEngine {
     override fun decode(samples: FloatArray): String {
         check(handle != 0L) { "GigaAM is closed" }
         if (samples.size < MIN_SAMPLES) return ""
-        return vocabulary.textOf(GigaamNative.transcribe(handle, samples)).also { warm = true }
+        val words = leaning
+        val ids = if (words == null) GigaamNative.transcribe(handle, samples) else search(samples, words)
+        return vocabulary.textOf(ids).also { warm = true }
+    }
+
+    private fun search(samples: FloatArray, words: OwnWords): IntArray {
+        val heard = GigaamNative.encode(handle, samples)
+        try {
+            val odds = FloatArray(vocabulary.tokens.size)
+            return NameSearch.search(
+                object : Transducer<FloatArray> {
+                    override val frames = GigaamNative.frames(heard)
+                    override val blank = odds.size - 1
+                    override fun predict(state: FloatArray?, token: Int) =
+                        (state?.copyOf() ?: FloatArray(STATE)).also { GigaamNative.predict(handle, token, it) }
+                    override fun odds(frame: Int, state: FloatArray) =
+                        odds.also { GigaamNative.odds(handle, heard, frame, state, it) }
+                },
+                words,
+                MAX_TOKENS,
+            )
+        } finally {
+            GigaamNative.forget(heard)
+        }
     }
 
     @Synchronized
@@ -115,6 +150,10 @@ internal class GigaamEngine(weights: File, tokens: File) : BatchEngine {
 
         /** One analysis window; the engine has nothing to work with below it. */
         const val MIN_SAMPLES = 320
+
+        /** Tokens in one frame of 40 ms, and the size of the decoder's state: both are the model's. */
+        const val MAX_TOKENS = 10
+        const val STATE = 3 * 320
     }
 }
 
@@ -129,6 +168,17 @@ internal object GigaamNative {
     external fun vocabSize(handle: Long): Int
 
     external fun transcribe(handle: Long, samples: FloatArray): IntArray
+
+    /** The phrase taken apart into frames, for [NameSearch]; to be given back with [forget]. */
+    external fun encode(handle: Long, samples: FloatArray): Long
+
+    external fun frames(heard: Long): Int
+
+    external fun forget(heard: Long)
+
+    external fun predict(handle: Long, token: Int, state: FloatArray)
+
+    external fun odds(handle: Long, heard: Long, frame: Int, state: FloatArray, out: FloatArray)
 
     external fun close(handle: Long)
 }

@@ -186,6 +186,7 @@ class LocalTranscriptionProvider(
                 // Return the recognizer to the cache when done so a memory-pressure / idle unload can free
                 // it safely (never mid-decode) — see [RecognizerCache].
                 try {
+                    if (recognizer is GigaamEngine) recognizer.leanTo(helpers?.ownWords.orEmpty())
                     val vadFile = File(modelDir, VAD)
                     // Past what this model takes in one go, segment at speech pauses (VAD) so the tail
                     // isn't dropped. Anything shorter takes the single-pass path — no VAD overhead, and
