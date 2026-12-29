@@ -94,6 +94,25 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         const val NAME = "florisboard-app-prefs"
     }
 
+    /** The translate bar; Raya translates. Codes as in TranslationPair. */
+    val translation = Translation()
+    inner class Translation {
+        /** Empty: told by the text itself. */
+        val sourceLanguage = string(
+            key = "translation__source_language",
+            default = "",
+        )
+        val targetLanguage = string(
+            key = "translation__target_language",
+            default = "",
+        )
+        /** The language used last that is not the owner's own. */
+        val awayLanguage = string(
+            key = "translation__away_language",
+            default = "",
+        )
+    }
+
     val clipboard = Clipboard()
     inner class Clipboard {
         val useInternalClipboard = boolean(

@@ -100,6 +100,8 @@ data class QuickActionArrangement(
                 // and during a selection, not mid-word.
                 QuickAction.InsertKey(TextKeyData.DICTATE_REINSERT),
                 QuickAction.InsertKey(TextKeyData.IME_UI_MODE_CLIPBOARD),
+                // Translation on the phone (issue #424), by Raya. In the visible bar, where Gboard has it too.
+                QuickAction.InsertKey(TextKeyData.TRANSLATE),
                 // A keyboard with this much behind it — the provider, the key, the prompts, the languages
                 // — needs a door of its own; without one the way in is hunting for the app icon in the
                 // launcher, which is a long walk from the field the user is standing in. Sixth, after Scan:
@@ -183,7 +185,7 @@ data class QuickActionArrangement(
         // The rest are the panels Dictator does not have; a restored Dictate backup brings them along.
         private val REMOVED_ACTION_CODES = setOf(
             -245, -27, -28,
-            KeyCode.IME_UI_MODE_GIF, KeyCode.IME_UI_MODE_STICKER, KeyCode.IME_UI_MODE_SCAN, KeyCode.TRANSLATE,
+            KeyCode.IME_UI_MODE_GIF, KeyCode.IME_UI_MODE_STICKER, KeyCode.IME_UI_MODE_SCAN,
         )
 
         override fun deserialize(value: String): QuickActionArrangement {
@@ -200,8 +202,18 @@ data class QuickActionArrangement(
             // keeps it in the stored arrangement.
             val missing = (listOfNotNull(Default.stickyAction) + Default.dynamicActions + Default.hiddenActions)
                 .filter { it !in stored }
-            return if (missing.isEmpty()) stored
-            else stored.copy(dynamicActions = stored.dynamicActions + missing).distinct()
+            if (missing.isEmpty()) return stored
+            // Translation came back after the arrangement had been stored without it. At the end of the grid
+            // nobody would find it; its place is beside the clipboard, as in the default. Once stored it stays
+            // where the user puts it.
+            val translate = QuickAction.InsertKey(TextKeyData.TRANSLATE)
+            val beside = stored.dynamicActions.indexOf(QuickAction.InsertKey(TextKeyData.IME_UI_MODE_CLIPBOARD)) + 1
+            val placed = if (translate in missing && beside > 0) {
+                stored.dynamicActions.toMutableList().apply { add(beside, translate) }
+            } else {
+                stored.dynamicActions
+            }
+            return stored.copy(dynamicActions = placed + missing).distinct()
         }
     }
 }

@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.dictate.translate.TranslateBar
 import dev.patrickgold.florisboard.ime.clipboard.ClipboardSearchPanel
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiRow
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiSearchPanel
@@ -61,6 +62,7 @@ fun TextInputLayout(
     val evaluator by keyboardManager.activeEvaluator.collectAsState()
     val emojiSearchActive by keyboardManager.emojiSearchQuery.collectAsState()
     val clipboardSearchActive by keyboardManager.clipboardSearchQuery.collectAsState()
+    val translateActive by keyboardManager.translateQuery.collectAsState()
 
     InlineSuggestionsStyleCache()
 
@@ -75,9 +77,10 @@ fun TextInputLayout(
         // in, and its mic dictates into it. The keys below type into the field. Each field sizes itself,
         // so the keyboard grows for as long as it is open. Only one is ever open: every one of them, and
         // every panel opener, closes the rest first.
-        val fieldOpen = emojiSearchActive != null || clipboardSearchActive != null
+        val fieldOpen = translateActive != null || emojiSearchActive != null || clipboardSearchActive != null
         if (fieldOpen) {
             when {
+                translateActive != null -> TranslateBar()
                 emojiSearchActive != null -> EmojiSearchPanel()
                 clipboardSearchActive != null -> ClipboardSearchPanel()
             }

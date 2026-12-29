@@ -2119,6 +2119,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             }
             // Opens the text editing panel (issue #386). The keys on it send the very codes handled in
             // this `when`, so the panel adds a surface and no second implementation of anything.
+            KeyCode.TRANSLATE -> toggleTranslate()
             KeyCode.IME_UI_MODE_EDITING -> {
                 closeInternalFields()
                 activeState.imeUiMode = ImeUiMode.EDITING

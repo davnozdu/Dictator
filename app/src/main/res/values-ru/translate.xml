@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The translate bar, translated by Raya -->
+<resources>
+    <string name="translate_raya__hint">Пишите или диктуйте, перевод встанет в поле</string>
+    <string name="translate_raya__detect">Определить</string>
+    <string name="translate_raya__swap">Поменять языки местами</string>
+    <string name="translate_raya__no_raya">Переводит Рая, а её нет на этом телефоне</string>
+    <string name="translate_raya__get">Установить</string>
+    <string name="translate_raya__no_model">Переводчик ещё не скачан</string>
+    <string name="translate_raya__open">Скачать</string>
+    <string name="translate_raya__failed">Не перевелось. Продолжите писать, и перевод повторится.</string>
+    <string name="translate_raya__language">Непонятно, на каком языке текст. Выберите его слева.</string>
+    <string name="translate_raya__too_long">Текст слишком длинный для строки перевода</string>
+    <string name="translate_raya__doubt">Сверьте числа: в переводе они не такие, как у вас</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The translate bar, translated by Raya -->
+<resources>
+    <string name="translate_raya__hint">Type or dictate, and it is translated</string>
+    <string name="translate_raya__detect">Detect</string>
+    <string name="translate_raya__swap">Swap languages</string>
+    <string name="translate_raya__no_raya">Raya translates, and she is not on this phone</string>
+    <string name="translate_raya__get">Install</string>
+    <string name="translate_raya__no_model">The translator is not downloaded yet</string>
+    <string name="translate_raya__open">Download</string>
+    <string name="translate_raya__failed">Not translated. Type on to try again.</string>
+    <string name="translate_raya__language">The language of the text is not clear. Choose it on the left.</string>
+    <string name="translate_raya__too_long">The text is too long for the bar</string>
+    <string name="translate_raya__doubt">Check the numbers: they differ from your text</string>
+</resources>

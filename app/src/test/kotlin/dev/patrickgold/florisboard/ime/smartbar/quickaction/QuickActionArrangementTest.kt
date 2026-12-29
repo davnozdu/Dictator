@@ -182,11 +182,25 @@ class QuickActionArrangementTest : FunSpec({
             restored.contains(QuickAction.InsertKey(TextKeyData.IME_UI_MODE_EDITING)) shouldBe true
             // The panels Dictator does not have never come back.
             restored.contains(QuickAction.InsertKey(TextKeyData.IME_UI_MODE_SCAN)) shouldBe false
-            restored.contains(QuickAction.InsertKey(TextKeyData.TRANSLATE)) shouldBe false
+            // The translator was gone for a while and is back (Raya does it).
+            restored.contains(QuickAction.InsertKey(TextKeyData.TRANSLATE)) shouldBe true
             // And the transcription provider picker (issue #431).
             restored.contains(QuickAction.InsertKey(TextKeyData.DICTATE_SWITCH_PROVIDER)) shouldBe true
             // And the way back to the classic layout.
             restored.contains(QuickAction.InsertKey(TextKeyData.DICTATE_CLASSIC_LAYOUT)) shouldBe true
+        }
+
+        test("the translator comes back beside the clipboard, and stays where it is put") {
+            fun restored(vararg actions: TextKeyData) = QuickActionArrangement.Serializer.deserialize(
+                QuickActionArrangement.Serializer.serialize(
+                    QuickActionArrangement(null, actions.map { QuickAction.InsertKey(it) }, listOf()),
+                ),
+            ).dynamicActions
+            val back = restored(TextKeyData.DICTATE_REINSERT, TextKeyData.IME_UI_MODE_CLIPBOARD, TextKeyData.SETTINGS)
+            back.indexOf(QuickAction.InsertKey(TextKeyData.TRANSLATE)) shouldBe 2
+            back.count { it == QuickAction.InsertKey(TextKeyData.TRANSLATE) } shouldBe 1
+            val moved = restored(TextKeyData.TRANSLATE, TextKeyData.SETTINGS, TextKeyData.IME_UI_MODE_CLIPBOARD)
+            moved.indexOf(QuickAction.InsertKey(TextKeyData.TRANSLATE)) shouldBe 0
         }
 
         test("an action already in the arrangement is not added a second time") {

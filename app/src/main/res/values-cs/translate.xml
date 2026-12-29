@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The translate bar, translated by Raya -->
+<resources>
+    <string name="translate_raya__hint">Pište nebo diktujte, překlad se vloží do pole</string>
+    <string name="translate_raya__detect">Rozpoznat</string>
+    <string name="translate_raya__swap">Prohodit jazyky</string>
+    <string name="translate_raya__no_raya">Překládá Raya, která v tomto telefonu není</string>
+    <string name="translate_raya__get">Nainstalovat</string>
+    <string name="translate_raya__no_model">Překladač ještě není stažený</string>
+    <string name="translate_raya__open">Stáhnout</string>
+    <string name="translate_raya__failed">Nepřeloženo. Pište dál a překlad se zopakuje.</string>
+    <string name="translate_raya__language">Jazyk textu není jasný. Vyberte ho vlevo.</string>
+    <string name="translate_raya__too_long">Text je pro řádek překladu příliš dlouhý</string>
+    <string name="translate_raya__doubt">Zkontrolujte čísla: v překladu jsou jiná než u vás</string>
+</resources>
