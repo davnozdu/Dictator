@@ -38,6 +38,15 @@ export class Clipboard extends DurableObject {
     this.sql.exec(
       "CREATE TABLE IF NOT EXISTS entries (number INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, body BLOB NOT NULL)",
     );
+    // A new link has a new key: what was sealed with the old one is of no use to anybody.
+    this.sql.exec("CREATE TABLE IF NOT EXISTS owner (token TEXT NOT NULL)");
+    const owner = this.sql.exec("SELECT token FROM owner").toArray()[0]?.token;
+    if (owner !== env.TOKEN_SHA256) {
+      this.sql.exec("DELETE FROM entries");
+      this.sql.exec("DELETE FROM owner");
+      this.sql.exec("INSERT INTO owner (token) VALUES (?)", env.TOKEN_SHA256);
+      for (const socket of ctx.getWebSockets()) socket.close(1008, "new link");
+    }
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
 
