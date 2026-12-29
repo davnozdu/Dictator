@@ -2513,6 +2513,17 @@
     <string name="dictate__recording_animation_wave_description" comment="Option description">Draws the last seconds as a live waveform, so you can see when you have gone quiet</string>
     <string name="dictate__skip_silent_title" comment="Setting: skip transcribing recordings that contain no speech">Skip silent recordings</string>
     <string name="dictate__skip_silent_summary" comment="Summary for the skip-silent-recordings setting">Avoid ghost text and wasted API calls on silent audio</string>
+    <string name="dictate__own_voice_title" comment="Setting: cut other people's voices out of a dictation">Only my voice</string>
+    <string name="dictate__own_voice_summary" comment="Summary for the only-my-voice setting; a 13 MB model is downloaded on demand">Leaves out what other people or a TV say. Works on this phone and learns your voice while you dictate. Downloads 13 MB.</string>
+    <plurals name="dictate__own_voice_learning" comment="Summary for the only-my-voice setting while the voice is being learned. {count} is the number of dictations still needed">
+        <item quantity="one">Learning your voice: {count} more dictation of at least 3 seconds</item>
+        <item quantity="other">Learning your voice: {count} more dictations of at least 3 seconds</item>
+    </plurals>
+    <string name="dictate__own_voice_known" comment="Summary for the only-my-voice setting once the voice is known">Knows your voice and leaves out what others say</string>
+    <string name="dictate__own_voice_forget_title" comment="Setting: delete the learned voice and learn it again">Learn my voice again</string>
+    <string name="dictate__own_voice_forget_summary" comment="Summary for the learn-my-voice-again setting">Deletes the stored voice print. It never leaves this phone.</string>
+    <string name="dictate__correct_dictation_title" comment="Setting: correct the text of on-device dictations">Correct dictated text</string>
+    <string name="dictate__correct_dictation_summary" comment="Summary for the correct-dictated-text setting; a 209 MB model is downloaded on demand">Commas, endings and misheard words in Russian text from GigaAM. Works on this phone. Downloads 209 MB.</string>
     <string name="dictate__trim_silent_gaps_title" comment="Setting: cut long pauses out of a recording before uploading it (issue #232)">Trim long pauses</string>
     <string name="dictate__trim_silent_gaps_summary" comment="Summary for the trim-long-pauses setting">Cut long pauses out before sending — faster upload, lower cost</string>
     <string name="dictate__speed_up_title" comment="Setting: send the recording faster than it was spoken, at unchanged pitch (issue #272)">Speed up audio</string>

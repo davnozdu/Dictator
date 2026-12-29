@@ -37,7 +37,7 @@ class LocalModelCatalogTest {
 
     @Test
     fun `every model declares its tokens and nothing twice`() {
-        for (spec in LocalModelCatalog.all + LocalModelCatalog.SMART_TURN) {
+        for (spec in LocalModelCatalog.all + LocalModelCatalog.SMART_TURN + LocalModelCatalog.CORRECTION + LocalModelCatalog.SPEAKER) {
             val destNames = names(spec)
             assertEquals(
                 destNames.distinct(), destNames,

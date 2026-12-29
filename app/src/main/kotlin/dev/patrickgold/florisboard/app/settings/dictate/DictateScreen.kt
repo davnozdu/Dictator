@@ -500,6 +500,7 @@ fun DictateRecordingScreen() = FlorisScreen {
         }
 
         PreferenceGroup(title = stringRes(R.string.dictate__recording_group_prepare)) {
+            OwnVoicePreference()
             SwitchPreference(
                 prefs.dictate.skipSilentRecordings,
                 icon = Icons.Default.MicOff,
@@ -600,6 +601,7 @@ fun DictateOutputScreen() = FlorisScreen {
                 max = 100,
                 stepIncrement = 5,
             )
+            CorrectDictationPreference()
             SwitchPreference(
                 prefs.dictate.dropFinalFullStop,
                 icon = Icons.AutoMirrored.Filled.ShortText,

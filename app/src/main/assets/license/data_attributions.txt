@@ -117,6 +117,12 @@ Streaming models — these transcribe live, while you are still speaking:
     © Silero Team, MIT License. https://github.com/snakers4/silero-vad
   - Smart Turn v3 — decides whether a spoken thought is finished, for long-form auto-split.
     © Pipecat AI, licensed BSD-2-Clause. https://github.com/pipecat-ai/smart-turn
+  - WeSpeaker ResNet34-LM (voxceleb_resnet34_LM) — tells voices apart, for "Only my voice".
+    © WeSpeaker authors, weights licensed CC BY 4.0, stored here as 16-bit floats.
+    https://github.com/wenet-e2e/wespeaker
+  - SAGE fredT5 distilled 95M — corrects Russian dictations; trained further by davnozdu for LLM-dict.
+    © ai-forever, MIT License. https://huggingface.co/ai-forever/sage-fredt5-distilled-95m
+    Its word list comes from OpenCorpora, CC BY-SA. https://opencorpora.org
 
 5. Model runtime and conversions
 ---------------------------------

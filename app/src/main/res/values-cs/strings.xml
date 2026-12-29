@@ -1634,6 +1634,19 @@
     <string name="dictate__recording_animation_wave_description">Vykresluje poslední sekundy jako živou křivku, takže poznáte, kdy jste zmlkli</string>
     <string name="dictate__skip_silent_title">Přeskočit tichá nahrávání</string>
     <string name="dictate__skip_silent_summary">Zabraňte vymyšlenému textu a zbytečným voláním API u tichého záznamu</string>
+    <string name="dictate__own_voice_title">Jen můj hlas</string>
+    <string name="dictate__own_voice_summary">Vynechá, co říkají ostatní lidé nebo televize. Funguje v telefonu a váš hlas se naučí při diktování. Stáhne 13 MB.</string>
+    <plurals name="dictate__own_voice_learning">
+        <item quantity="one">Učí se váš hlas: ještě {count} diktování o délce aspoň 3 sekundy</item>
+        <item quantity="few">Učí se váš hlas: ještě {count} diktování o délce aspoň 3 sekundy</item>
+        <item quantity="many">Učí se váš hlas: ještě {count} diktování o délce aspoň 3 sekundy</item>
+        <item quantity="other">Učí se váš hlas: ještě {count} diktování o délce aspoň 3 sekundy</item>
+    </plurals>
+    <string name="dictate__own_voice_known">Zná váš hlas a vynechá, co říkají ostatní</string>
+    <string name="dictate__own_voice_forget_title">Naučit se můj hlas znovu</string>
+    <string name="dictate__own_voice_forget_summary">Smaže uložený otisk hlasu. Ten nikdy neopustí tento telefon.</string>
+    <string name="dictate__correct_dictation_title">Opravovat nadiktovaný text</string>
+    <string name="dictate__correct_dictation_summary">Čárky, koncovky a špatně slyšená slova v ruském textu z GigaAM. Funguje v telefonu. Stáhne 209 MB.</string>
     <string name="dictate__trim_silent_gaps_title">Oříznout dlouhé pauzy</string>
     <string name="dictate__trim_silent_gaps_summary">Před odesláním ořízne dlouhé pauzy — rychlejší nahrání, nižší náklady</string>
     <string name="dictate__speed_up_title">Zrychlit zvuk</string>

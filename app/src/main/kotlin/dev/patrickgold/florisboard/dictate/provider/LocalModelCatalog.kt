@@ -10,6 +10,8 @@
 
 package dev.patrickgold.florisboard.dictate.provider
 
+import dev.patrickgold.florisboard.dictate.correct.CorrectionModel
+
 /**
  * One downloadable file of an on-device model. [destName] is the fixed name it is stored under (so the
  * runtime stays variant-agnostic — see [LocalTranscriptionProvider]); [sizeBytes] and [sha256] are
@@ -1137,6 +1139,35 @@ object LocalModelCatalog {
             LocalModelFile(
                 "$REL/smart-turn-v3.2-cpu.onnx", "smart-turn.onnx", 8_840_701,
                 "7e7bfa1924cf89bd12ca9ba8f6d9165e3154884c377944911926ed9fda2f6bab",
+            ),
+        ),
+    )
+
+    /**
+     * Corrects what GigaAM wrote in Russian ([dev.patrickgold.florisboard.dictate.correct.CorrectionModel]).
+     * Like [SMART_TURN] it is no recognizer and comes with a switch in the settings. MIT, the base model too.
+     */
+    val CORRECTION = LocalModelSpec(
+        id = "sage-ru-dictation-s5",
+        displayName = "SAGE",
+        files = listOf(
+            LocalModelFile("$SAGE/encoder_model.int8.onnx", CorrectionModel.ENCODER, 45_036_678, "fbac494f73a2bedcd80f5f067f663a27989218a44c5762695805d0bf9da6a279"),
+            LocalModelFile("$SAGE/decoder_model.int8.onnx", CorrectionModel.DECODER, 154_770_142, "fb99a44c09f08eaccc55f531c1dd5b787f3cdf580b406a06f67c55df68fc1eab"),
+            LocalModelFile("$SAGE/tokenizer.json", CorrectionModel.TOKENIZER, 5_207_982, "d89f642f8df4d446f3f4d11e2888b1242eae3a273b32d9aab8c77aa20c17e977"),
+            LocalModelFile("$SAGE/ru_lemmas.fst", CorrectionModel.WORDS, 4_121_487, "ccd8c2b6c5d99daf49b0fd94425536472b9449da90d21ba7f8b95c66a58c29d8"),
+        ),
+    )
+    private const val SAGE =
+        "https://huggingface.co/davnozdubv/sage-ru-dictation-onnx/resolve/918d6950a22b3678e646ae13c79b10b528587535"
+
+    /** Tells voices apart for [DictationHelpers.ownSpeech]: WeSpeaker ResNet34-LM in 16-bit floats, CC BY 4.0. */
+    val SPEAKER = LocalModelSpec(
+        id = "wespeaker-resnet34-lm",
+        displayName = "WeSpeaker",
+        files = listOf(
+            LocalModelFile(
+                "https://github.com/davnozdu/LLM-dict/raw/bc5e9b1c0babac61bedb966e9a5cc69936400442/assets/speaker/model.onnx",
+                LocalTranscriptionProvider.MODEL, 13_278_033, "9ac3881f444599c6fe7413395d7b1ac1a570af1f663674e13b360a043f8e70b3",
             ),
         ),
     )

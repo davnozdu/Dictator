@@ -451,6 +451,17 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "dictate__recording_animation",
             default = DictateRecordingAnimation.PULSE,
         )
+        // Cut other people's voices out of a recording before the on-device engine hears it. The voice is learned
+        // from the dictations; the model that tells voices apart is downloaded with the switch.
+        val ownVoiceOnly = boolean(
+            key = "dictate__own_voice_only",
+            default = false,
+        )
+        // Let a model of its own correct commas, endings and misheard words in what GigaAM wrote.
+        val correctDictation = boolean(
+            key = "dictate__correct_dictation",
+            default = false,
+        )
         // Skip transcription when a local Silero VAD finds no speech in the recording, so silent clips
         // don't produce "ghost text" hallucinations or waste API credits (issue #93). Default on.
         val skipSilentRecordings = boolean(

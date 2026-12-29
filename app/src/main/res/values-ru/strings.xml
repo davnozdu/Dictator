@@ -1624,6 +1624,19 @@
     <string name="dictate__recording_animation_wave_description">Рисует последние секунды живой волной, чтобы было видно, когда вы замолчали</string>
     <string name="dictate__skip_silent_title">Пропускать тихие записи</string>
     <string name="dictate__skip_silent_summary">Избегайте выдуманного текста и лишних вызовов API при тихой записи</string>
+    <string name="dictate__own_voice_title">Только мой голос</string>
+    <string name="dictate__own_voice_summary">Убирает то, что говорят другие люди или телевизор. Работает на телефоне и запоминает ваш голос, пока вы диктуете. Загрузка 13 МБ.</string>
+    <plurals name="dictate__own_voice_learning">
+        <item quantity="one">Запоминает ваш голос: нужна ещё {count} диктовка от 3 секунд</item>
+        <item quantity="few">Запоминает ваш голос: нужны ещё {count} диктовки от 3 секунд</item>
+        <item quantity="many">Запоминает ваш голос: нужно ещё {count} диктовок от 3 секунд</item>
+        <item quantity="other">Запоминает ваш голос: нужно ещё {count} диктовки от 3 секунд</item>
+    </plurals>
+    <string name="dictate__own_voice_known">Знает ваш голос и убирает чужую речь</string>
+    <string name="dictate__own_voice_forget_title">Запомнить голос заново</string>
+    <string name="dictate__own_voice_forget_summary">Удаляет сохранённый отпечаток голоса. Он не покидает этот телефон.</string>
+    <string name="dictate__correct_dictation_title">Исправлять надиктованный текст</string>
+    <string name="dictate__correct_dictation_summary">Запятые, окончания и неверно услышанные слова в русском тексте от GigaAM. Работает на телефоне. Загрузка 209 МБ.</string>
     <string name="dictate__trim_silent_gaps_title">Обрезать длинные паузы</string>
     <string name="dictate__trim_silent_gaps_summary">Вырезает длинные паузы перед отправкой — быстрее загрузка, меньше затрат</string>
     <string name="dictate__speed_up_title">Ускорять аудио</string>

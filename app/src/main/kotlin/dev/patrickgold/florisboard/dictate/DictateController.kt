@@ -74,6 +74,7 @@ import dev.patrickgold.florisboard.dictate.provider.DictateApiException
 import dev.patrickgold.florisboard.dictate.provider.LocalModelCatalog
 import dev.patrickgold.florisboard.dictate.provider.LocalModelManager
 import dev.patrickgold.florisboard.dictate.provider.LocalRealtimeSession
+import dev.patrickgold.florisboard.dictate.provider.DictationHelpers
 import dev.patrickgold.florisboard.dictate.provider.LocalTranscriptionProvider
 import dev.patrickgold.florisboard.dictate.provider.OpenAiCompatibleClient
 import dev.patrickgold.florisboard.dictate.provider.RealtimeApi
@@ -2571,6 +2572,7 @@ object DictateController {
                         LocalTranscriptionProvider.modelDir(appContext, model),
                         timeoutMillis = localTimeoutMillis(),
                         tighteningSymbols = appContext.transcriptTighteningSymbols(),
+                        helpers = dictationHelpers(appContext),
                     ).transcribe(request)
                 } else {
                     try {
@@ -3959,6 +3961,7 @@ object DictateController {
                         LocalTranscriptionProvider.modelDir(appContext, model),
                         timeoutMillis = localTimeoutMillis(),
                         tighteningSymbols = appContext.transcriptTighteningSymbols(),
+                        helpers = dictationHelpers(appContext),
                     ).transcribe(request)
                 }
             } else {
@@ -5463,7 +5466,10 @@ object DictateController {
         LocalTranscriptionProvider.setIdleUnloadMillis(prefs.dictate.localModelUnloadMinutes.get() * 60_000L)
         scope.launch {
             val startedAt = SystemClock.elapsedRealtime()
-            LocalTranscriptionProvider(LocalTranscriptionProvider.modelDir(appContext, model)).preload(language)
+            LocalTranscriptionProvider(
+                LocalTranscriptionProvider.modelDir(appContext, model),
+                helpers = dictationHelpers(appContext),
+            ).preload(language)
             Log.i(LATENCY_LOG_TAG, "phase=localPreload model=$model ms=${SystemClock.elapsedRealtime() - startedAt}")
         }
     }
@@ -6212,9 +6218,17 @@ object DictateController {
             LocalTranscriptionProvider.modelDir(context, localModel),
             timeoutMillis = localTimeoutMillis(),
             tighteningSymbols = context.transcriptTighteningSymbols(),
+            helpers = dictationHelpers(context),
         )
         return LocalFallback(provider, localModel)
     }
+
+    /** What runs around the recognizer on this phone, as far as it is switched on and downloaded. */
+    private fun dictationHelpers(context: Context) = DictationHelpers(
+        context,
+        ownVoice = prefs.dictate.ownVoiceOnly.get() && DictationHelpers.isInstalled(context, LocalModelCatalog.SPEAKER),
+        correct = prefs.dictate.correctDictation.get() && DictationHelpers.isInstalled(context, LocalModelCatalog.CORRECTION),
+    )
 
     /** The engine [localFallbackProvider] hands a failed request to, and the model it runs (#457). */
     private class LocalFallback(val provider: LocalTranscriptionProvider, val model: String)

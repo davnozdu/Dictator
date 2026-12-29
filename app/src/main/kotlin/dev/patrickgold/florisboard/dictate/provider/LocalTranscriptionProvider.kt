@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.Executors
@@ -81,6 +82,8 @@ class LocalTranscriptionProvider(
      * one, which is what the callers with no field in sight (Wear, tests) want anyway.
      */
     private val tighteningSymbols: String = TranscriptJoin.DEFAULT_TIGHTENING_SYMBOLS,
+    /** What the user switched on around the recognizer. Only for what they said themselves, not for files. */
+    private val helpers: DictationHelpers? = null,
 ) : TranscriptionProvider {
 
     /** When the current decode started, as a [System.nanoTime] stamp. Set once per [transcribe] call. */
@@ -158,7 +161,7 @@ class LocalTranscriptionProvider(
             // offline fallback. Otherwise picking one would silently break every non-live path.
             val streaming = LocalModelCatalog.isStreaming(modelDir.name)
 
-            val decoded = try {
+            val recorded = try {
                 AudioDecode.decodeToMono16k(request.audioFile)
             } catch (t: Throwable) {
                 throw DictateApiException(
@@ -167,6 +170,7 @@ class LocalTranscriptionProvider(
                     t,
                 )
             }
+            val decoded = helpers?.ownSpeech(recorded) ?: recorded
             // Before the VAD sees it, for the models that need it: in a whisper-quiet recording the VAD
             // finds too little speech to cut it properly. See [LocalModelSpec.raisesQuietAudio].
             val samples = if (raisesQuietAudio) RecognizerInput.raiseQuiet(decoded) else decoded
@@ -204,7 +208,9 @@ class LocalTranscriptionProvider(
                 )
             }
 
-            TranscriptionResult(tightened(text))
+            helpers?.learnVoice(decoded)
+            val written = tightened(text)
+            TranscriptionResult(helpers?.corrected(modelDir.name, written) ?: written)
         }
 
     /**
@@ -219,6 +225,7 @@ class LocalTranscriptionProvider(
      */
     suspend fun preload(language: String?) = withContext(Dispatchers.Default) {
         if (requiredFiles(modelDir.name).any { !File(modelDir, it).exists() }) return@withContext
+        launch { helpers?.preload(modelDir.name) }
         runCatching {
             if (LocalModelCatalog.isStreaming(modelDir.name)) {
                 OnlineRecognizerCache.acquire(modelDir, STREAMING_THREADS)
@@ -452,6 +459,7 @@ class LocalTranscriptionProvider(
          */
         fun unloadCachedModel() {
             RecognizerCache.unload()
+            HelperModel.unloadAll()
             OnlineRecognizerCache.unload() // the live streaming model (#233) is just as big
         }
 
@@ -474,6 +482,7 @@ class LocalTranscriptionProvider(
          */
         fun setIdleUnloadMillis(millis: Long) {
             RecognizerCache.idleUnloadMillis = millis
+            HelperModel.idleUnloadMillis = millis
             OnlineRecognizerCache.idleUnloadMillis = millis
         }
     }
