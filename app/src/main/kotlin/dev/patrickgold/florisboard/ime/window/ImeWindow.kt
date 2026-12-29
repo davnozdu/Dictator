@@ -61,9 +61,6 @@ import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.app.devtools.DevtoolsOverlay
 import dev.patrickgold.florisboard.dictate.DictateLegacyLayout
-import dev.patrickgold.florisboard.dictate.gif.GifPanel
-import dev.patrickgold.florisboard.dictate.scan.ScanPanel
-import dev.patrickgold.florisboard.dictate.sticker.StickerPanel
 import dev.patrickgold.florisboard.dictate.ui.DictateHistoryLayout
 import dev.patrickgold.florisboard.dictate.ui.DictateHoldOverlay
 import dev.patrickgold.florisboard.dictate.ui.DictateInputLayout
@@ -300,15 +297,13 @@ private fun ImeInnerWindow() {
                 ImeUiMode.CLIPBOARD -> PanelSlot { ClipboardInputLayout() }
                 ImeUiMode.DICTATE -> PanelSlot { DictateInputLayout() }
                 ImeUiMode.HISTORY -> PanelSlot { DictateHistoryLayout() }
-                ImeUiMode.GIF -> PanelSlot { GifPanel() }
-                ImeUiMode.STICKER -> PanelSlot { StickerPanel() }
+                // Dictator has no GIF, sticker or scan panel. Nothing opens these modes any more; the
+                // values stay in the enum, which the keyboard state is packed by.
+                ImeUiMode.GIF, ImeUiMode.STICKER, ImeUiMode.SCAN -> TextInputLayout()
                 // The cursor pad keeps the *actual* layout direction like every other panel: its arrows
                 // are auto-mirrored icons, so a right-to-left script gets a pad that points the way its
                 // text runs (issue #386).
                 ImeUiMode.EDITING -> PanelSlot { EditingPanel() }
-                // The scan panel shows a photograph, and a photograph has no reading direction to
-                // mirror — the actual one keeps the header's back arrow pointing the way out.
-                ImeUiMode.SCAN -> PanelSlot { ScanPanel() }
             }
             ImeSystemUiFloating()
         }

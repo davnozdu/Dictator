@@ -2114,33 +2114,12 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                 closeInternalFields()
                 activeState.imeUiMode = ImeUiMode.CLIPBOARD
             }
-            // Opens the KLIPY GIF search panel (its own ImeUiMode, like the media/history panels); resets
-            // any previous search so it opens on the home view (recent GIFs + trending).
-            KeyCode.IME_UI_MODE_GIF -> {
-                closeInternalFields()
-                gifSearchSubmit.value = null
-                activeState.imeUiMode = ImeUiMode.GIF
-            }
-            // Opens the local sticker panel (issue #280) — the user's own folder, no network involved.
-            KeyCode.IME_UI_MODE_STICKER -> {
-                closeInternalFields()
-                activeState.imeUiMode = ImeUiMode.STICKER
-            }
             // Opens the text editing panel (issue #386). The keys on it send the very codes handled in
             // this `when`, so the panel adds a surface and no second implementation of anything.
             KeyCode.IME_UI_MODE_EDITING -> {
                 closeInternalFields()
                 activeState.imeUiMode = ImeUiMode.EDITING
             }
-            // Opens the scan panel (issue #390). Nothing is captured here — the panel is the surface that
-            // asks for a photo, so that opening it from an old session shows what was already recognised
-            // instead of firing the camera at whoever only wanted to look.
-            KeyCode.IME_UI_MODE_SCAN -> {
-                closeInternalFields()
-                activeState.imeUiMode = ImeUiMode.SCAN
-            }
-            // The translate bar (issue #424). A toggle: the button stays in the Smartbar below the bar.
-            KeyCode.TRANSLATE -> toggleTranslate()
             KeyCode.IME_UI_MODE_DICTATE -> dev.patrickgold.florisboard.dictate.DictateController.onMicClick(appContext)
             KeyCode.DICTATE_LIVE_PROMPT -> dev.patrickgold.florisboard.dictate.DictateController.startLivePrompt(appContext)
             KeyCode.DICTATE_PROMPTS -> {

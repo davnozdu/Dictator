@@ -490,12 +490,6 @@ private fun LegacyActionKey(
         LegacyEditAction.HISTORY -> ThemedIconKey(KeyCode.NOOP, action.icon, label, modifier) {
             keyboardManager.activeState.imeUiMode = ImeUiMode.HISTORY
         }
-        LegacyEditAction.GIF -> ThemedIconKey(KeyCode.NOOP, action.icon, label, modifier) {
-            keyboardManager.activeState.imeUiMode = ImeUiMode.GIF
-        }
-        LegacyEditAction.STICKER -> ThemedIconKey(KeyCode.NOOP, action.icon, label, modifier) {
-            keyboardManager.activeState.imeUiMode = ImeUiMode.STICKER
-        }
         LegacyEditAction.CLIPBOARD -> ThemedIconKey(KeyCode.NOOP, action.icon, label, modifier) {
             keyboardManager.activeState.imeUiMode = ImeUiMode.CLIPBOARD
         }
@@ -524,11 +518,6 @@ private fun LegacyActionKey(
         // through the key code, because this layout never shows a Smartbar for the key to come from.
         LegacyEditAction.EDITING -> ThemedIconKey(KeyCode.NOOP, action.icon, label, modifier) {
             keyboardManager.activeState.imeUiMode = ImeUiMode.EDITING
-        }
-        // Scan text (issue #390), opened the same direct way. The panel asks for the photo itself, so
-        // this is only ever a way in, never a shutter.
-        LegacyEditAction.SCAN -> ThemedIconKey(KeyCode.NOOP, action.icon, label, modifier) {
-            keyboardManager.activeState.imeUiMode = ImeUiMode.SCAN
         }
     }
 }

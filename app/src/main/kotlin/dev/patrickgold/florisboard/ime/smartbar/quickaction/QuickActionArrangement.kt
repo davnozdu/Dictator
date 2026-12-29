@@ -16,6 +16,7 @@
 
 package dev.patrickgold.florisboard.ime.smartbar.quickaction
 
+import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.lib.io.DefaultJsonConfig
 import dev.patrickgold.jetpref.datastore.model.PreferenceSerializer
@@ -99,14 +100,6 @@ data class QuickActionArrangement(
                 // and during a selection, not mid-word.
                 QuickAction.InsertKey(TextKeyData.DICTATE_REINSERT),
                 QuickAction.InsertKey(TextKeyData.IME_UI_MODE_CLIPBOARD),
-                // GIF search panel (KLIPY). In the bar by default rather than waiting to be dragged there:
-                // it is one of the few actions people go looking for, and unlike the split or language
-                // actions it is never greyed out — without an API key the panel itself says so.
-                QuickAction.InsertKey(TextKeyData.IME_UI_MODE_GIF),
-                // Scan text (issue #390): camera → recognised lines → the one you tap. Fifth, ahead of
-                // Settings, for discovery rather than frequency: it is the feature nobody guesses a keyboard
-                // has, so it only gets found where it is seen — and five is what a 360 dp phone shows.
-                QuickAction.InsertKey(TextKeyData.IME_UI_MODE_SCAN),
                 // A keyboard with this much behind it — the provider, the key, the prompts, the languages
                 // — needs a door of its own; without one the way in is hunting for the app icon in the
                 // launcher, which is a long walk from the field the user is standing in. Sixth, after Scan:
@@ -130,8 +123,6 @@ data class QuickActionArrangement(
                 // Smartbar slot — but it is the first grid tile for the users who gave that key to the
                 // language switch instead.
                 QuickAction.InsertKey(TextKeyData.IME_UI_MODE_MEDIA),
-                // Local sticker panel (issue #280): the folder the user picked, no network involved.
-                QuickAction.InsertKey(TextKeyData.IME_UI_MODE_STICKER),
                 // --- The shape of the keyboard ------------------------------------------------------
                 // Fold the digit row away and back without a trip through settings (issue #333), and the
                 // number pad (issue #388) that had no way of being asked for at all. Together, because
@@ -189,7 +180,11 @@ data class QuickActionArrangement(
         // placeholder (autocorrect is now fully automatic). -27/-28 = the line-start/line-end buttons
         // that existed for a day between two commits of #335 before they became field-start/field-end;
         // they never reached a release, but a debug arrangement can still carry them.
-        private val REMOVED_ACTION_CODES = setOf(-245, -27, -28)
+        // The rest are the panels Dictator does not have; a restored Dictate backup brings them along.
+        private val REMOVED_ACTION_CODES = setOf(
+            -245, -27, -28,
+            KeyCode.IME_UI_MODE_GIF, KeyCode.IME_UI_MODE_STICKER, KeyCode.IME_UI_MODE_SCAN, KeyCode.TRANSLATE,
+        )
 
         override fun deserialize(value: String): QuickActionArrangement {
             val raw: QuickActionArrangement = QuickActionJsonConfig.decodeFromString(value)

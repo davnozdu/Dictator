@@ -32,11 +32,7 @@ enum class ImeUiMode(val value: Int) {
      */
     EDITING(7),
 
-    /**
-     * The scan panel (issue #390): the photo just taken, with every recognised line as a tappable
-     * region over it. Nothing about it is persisted — the session lives in
-     * [dev.patrickgold.florisboard.dictate.scan.ScanController] and dies with the keyboard window.
-     */
+    /** Unused, like GIF and STICKER: Dictator has none of these panels. */
     SCAN(8);
 
     companion object {

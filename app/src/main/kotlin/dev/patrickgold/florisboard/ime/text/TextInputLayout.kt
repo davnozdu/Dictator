@@ -19,7 +19,6 @@ package dev.patrickgold.florisboard.ime.text
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -30,9 +29,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
-import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
-import dev.patrickgold.florisboard.dictate.gif.GifSearchPanel
-import dev.patrickgold.florisboard.dictate.sticker.StickerSearchPanel
 import dev.patrickgold.florisboard.ime.clipboard.ClipboardSearchPanel
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiRow
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiSearchPanel
@@ -64,8 +60,6 @@ fun TextInputLayout(
     val state by keyboardManager.activeState.collectAsState()
     val evaluator by keyboardManager.activeEvaluator.collectAsState()
     val emojiSearchActive by keyboardManager.emojiSearchQuery.collectAsState()
-    val gifSearchActive by keyboardManager.gifSearchQuery.collectAsState()
-    val stickerSearchActive by keyboardManager.stickerSearchQuery.collectAsState()
     val clipboardSearchActive by keyboardManager.clipboardSearchQuery.collectAsState()
 
     InlineSuggestionsStyleCache()
@@ -81,13 +75,10 @@ fun TextInputLayout(
         // in, and its mic dictates into it. The keys below type into the field. Each field sizes itself,
         // so the keyboard grows for as long as it is open. Only one is ever open: every one of them, and
         // every panel opener, closes the rest first.
-        val fieldOpen = emojiSearchActive != null || gifSearchActive != null ||
-            stickerSearchActive != null || clipboardSearchActive != null
+        val fieldOpen = emojiSearchActive != null || clipboardSearchActive != null
         if (fieldOpen) {
             when {
                 emojiSearchActive != null -> EmojiSearchPanel()
-                gifSearchActive != null -> GifSearchPanel()
-                stickerSearchActive != null -> StickerSearchPanel()
                 clipboardSearchActive != null -> ClipboardSearchPanel()
             }
         }

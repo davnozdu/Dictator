@@ -92,7 +92,6 @@ import dev.patrickgold.florisboard.app.settings.dictate.ProviderSetupHandoff
 import dev.patrickgold.florisboard.app.settings.dictate.modelLanguagesAndSize
 import dev.patrickgold.florisboard.app.settings.dictate.providerDisplayName
 import dev.patrickgold.florisboard.dictate.DictateLanguages
-import dev.patrickgold.florisboard.dictate.cloud.DictateCloud
 import dev.patrickgold.florisboard.dictate.provider.LocalModelActivation
 import dev.patrickgold.florisboard.dictate.provider.LocalModelCatalog
 import dev.patrickgold.florisboard.dictate.provider.LocalModelDownloads
@@ -341,14 +340,6 @@ private fun SetupWizard(modifier: Modifier) {
         }
     }
 
-    // Coming back from the credit screen via "use my own provider" lands on the key page.
-    val ownKeyRequested by DictateCloud.ownKeyRequested.collectAsState()
-    LaunchedEffect(ownKeyRequested) {
-        if (ownKeyRequested) {
-            page = SetupPage.OWN_KEY
-            DictateCloud.ownKeyRequested.value = false
-        }
-    }
 
     fun closePage() {
         // The choice itself has the key card on it, the last page reaches it through the online ways.
@@ -418,11 +409,6 @@ private fun SetupWizard(modifier: Modifier) {
         }
     }
 
-    fun openCloud() {
-        DictateCloud.openedFrom = DictateCloud.OpenedFrom.SETUP
-        navController.navigate(Routes.Settings.DictateCloud)
-    }
-
     // A server of the user's own and the full model list have a screen already. Leaving the wizard and coming
     // back is what the credit page does too.
     fun openEditor(target: String) {
@@ -468,7 +454,6 @@ private fun SetupWizard(modifier: Modifier) {
                 }
             }
         },
-        onOpenCloud = ::openCloud,
         onOpenEditor = ::openEditor,
         onDownloadModel = { spec ->
             page = null
@@ -573,7 +558,6 @@ private fun SetupWizard(modifier: Modifier) {
                         // never gets to see the page that would start it.
                         if (downloadObstacle(context, wantedModel) == null) download(wantedModel)
                     },
-                    onCloud = ::openCloud,
                     onOwnKey = { page = SetupPage.OWN_KEY },
                     onServer = { openEditor(ProviderSetupHandoff.ADD_CUSTOM) },
                 )

@@ -29,9 +29,6 @@ import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.VerticalAlignBottom
 import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.material.icons.automirrored.outlined.Assignment
-import androidx.compose.material.icons.outlined.DocumentScanner
-import androidx.compose.material.icons.outlined.Gif
-import org.florisboard.lib.compose.icons.Sticker
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.patrickgold.florisboard.R
 
@@ -54,8 +51,6 @@ enum class LegacyEditAction {
     LANGUAGE,
     HISTORY,
     REINSERT,
-    GIF,
-    STICKER,
     CLIPBOARD,
     SWITCH,
     BACKSPACE,
@@ -66,10 +61,7 @@ enum class LegacyEditAction {
     END,
     // The text editing panel (issue #386). For the same reason HOME/END matter here: the classic layout
     // has no arrow keys at all, so this is the only place in it where a cursor can be steered.
-    EDITING,
-    // Scan text (issue #390). The classic layout is the one people use when they want the keyboard out
-    // of the way, which is exactly the situation where retyping an IBAN off a letter is worst.
-    SCAN;
+    EDITING;
 
     val icon: ImageVector
         get() = when (this) {
@@ -84,15 +76,12 @@ enum class LegacyEditAction {
             LANGUAGE -> Icons.Default.Language
             HISTORY -> Icons.Default.History
             REINSERT -> Icons.Default.Replay
-            GIF -> Icons.Outlined.Gif
-            STICKER -> Icons.Outlined.Sticker
             CLIPBOARD -> Icons.AutoMirrored.Outlined.Assignment
             SWITCH -> Icons.Default.KeyboardHide
             BACKSPACE -> Icons.Default.Backspace
             HOME -> Icons.Default.VerticalAlignTop
             END -> Icons.Default.VerticalAlignBottom
             EDITING -> Icons.Default.EditNote
-            SCAN -> Icons.Outlined.DocumentScanner
         }
 
     @get:StringRes
@@ -109,8 +98,6 @@ enum class LegacyEditAction {
             LANGUAGE -> R.string.dictate__legacy_action_language
             HISTORY -> R.string.dictate__legacy_action_history
             REINSERT -> R.string.dictate__legacy_action_reinsert
-            GIF -> R.string.dictate__legacy_action_gif
-            STICKER -> R.string.sticker__title
             CLIPBOARD -> R.string.clipboard__header_title
             SWITCH -> R.string.dictate__legacy_action_switch
             // Reuses the existing backspace content-description string (already localised everywhere).
@@ -119,7 +106,6 @@ enum class LegacyEditAction {
             HOME -> R.string.quick_action__move_start_of_page
             END -> R.string.quick_action__move_end_of_page
             EDITING -> R.string.quick_action__ime_ui_mode_editing
-            SCAN -> R.string.quick_action__ime_ui_mode_scan
         }
 
     companion object {

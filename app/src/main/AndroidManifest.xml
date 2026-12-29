@@ -8,10 +8,6 @@
     <!-- Whether the connection may cost money, asked before the setup wizard downloads a speech model by
          itself. Libraries have always brought this one into the merged manifest; the app uses it itself now. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-    <!-- Buying credit packs for Dictate Cloud. The billing library declares this itself, but
-         stating it here keeps it visible: without it in the uploaded build, the Play Console
-         will not let in-app products be created at all. -->
-    <uses-permission android:name="com.android.vending.BILLING"/>
 
     <!-- Permission needed to record audio for Dictate voice transcription -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
@@ -245,26 +241,6 @@
             </intent-filter>
         </activity>
 
-        <!-- "Share → Dictate" for stickers (issue #280). Carries its own label because the clipboard
-             activity above already answers ACTION_SEND for images, and two identically named entries
-             in the share sheet would be a riddle rather than a choice. -->
-        <activity
-            android:name="dev.patrickgold.florisboard.dictate.sticker.StickerImportActivity"
-            android:label="@string/sticker__import_share_label"
-            android:theme="@style/FlorisAppTheme.Transparent"
-            android:excludeFromRecents="true"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.SEND"/>
-                <action android:name="android.intent.action.SEND_MULTIPLE"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <data android:mimeType="image/png"/>
-                <data android:mimeType="image/webp"/>
-                <data android:mimeType="image/gif"/>
-                <data android:mimeType="image/jpeg"/>
-            </intent-filter>
-        </activity>
-
         <!-- Dictate File Transcription trampoline (long-press mic → system file picker) -->
         <!-- NB: no android:noHistory here – a noHistory activity is destroyed when the document
              picker comes to the foreground, so its OpenDocument result would never be delivered.
@@ -272,25 +248,6 @@
         <activity
             android:name="dev.patrickgold.florisboard.dictate.FileTranscriptionActivity"
             android:theme="@style/FlorisAppTheme.Transparent"
-            android:excludeFromRecents="true"
-            android:exported="false"/>
-
-        <!-- Scan text trampoline (issue #390): the keyboard cannot start an activity for a result, so
-             this one opens the system camera (or the photo picker) and leaves the image in the cache.
-             NB: no android:noHistory, for the same reason as the trampoline above – the camera coming
-             to the foreground would destroy it and its result would never arrive.
-             No CAMERA permission is declared anywhere in this manifest, and that is what makes the
-             feature possible: ACTION_IMAGE_CAPTURE is only gated on apps that declare it.
-             android:taskAffinity="" is load-bearing and was learned the hard way: without it this
-             activity joins the *settings app's* task, the camera stacks on top of that, and finishing
-             brings the settings app forward instead of the app the user was typing in. They never got
-             back to their field, and the scan was discarded for belonging to a different app. An empty
-             affinity gives it a throwaway task of its own, so finishing returns to whatever was in
-             front before. -->
-        <activity
-            android:name="dev.patrickgold.florisboard.dictate.scan.ScanCaptureActivity"
-            android:theme="@style/FlorisAppTheme.Transparent"
-            android:taskAffinity=""
             android:excludeFromRecents="true"
             android:exported="false"/>
 
@@ -383,15 +340,6 @@
                 android:name="androidx.emoji2.text.EmojiCompatInitializer"
                 tools:node="remove"/>
         </provider>
-
-        <!-- ML Kit's text recognition (Scan text, #390) runs on the phone, but it brings Google's
-             datatransport along, and that sends usage metrics to firebaselogging.googleapis.com
-             (developers.google.com/ml-kit/terms; measured on the emulator: a FIREBASE_ML_SDK event per
-             scan and an upload job). The app promises no telemetry. Without this registry the
-             transport finds no backend and drops the events instead of sending them. -->
-        <service
-            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
-            tools:node="remove"/>
 
     </application>
 

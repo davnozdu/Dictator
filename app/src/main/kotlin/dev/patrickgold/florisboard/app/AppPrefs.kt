@@ -36,14 +36,10 @@ import dev.patrickgold.florisboard.dictate.DictatePromptsLayout
 import dev.patrickgold.florisboard.dictate.DictateRecordingAnimation
 import dev.patrickgold.florisboard.dictate.DictateReasoningEffort
 import dev.patrickgold.florisboard.dictate.data.mappings.DictateMappings
-import dev.patrickgold.florisboard.dictate.gif.GifContentFilter
-import dev.patrickgold.florisboard.dictate.gif.GifHistory
 import dev.patrickgold.florisboard.dictate.overlay.BubbleAnchors
 import dev.patrickgold.florisboard.dictate.overlay.BubbleApps
 import dev.patrickgold.florisboard.dictate.provider.DictateProxyType
 import dev.patrickgold.florisboard.dictate.provider.ProviderAccounts
-import dev.patrickgold.florisboard.dictate.sticker.StickerHistory
-import dev.patrickgold.florisboard.dictate.sticker.StickerPackSettings
 import dev.patrickgold.florisboard.ime.clipboard.CLIPBOARD_HISTORY_NUM_GRID_COLUMNS_AUTO
 import dev.patrickgold.florisboard.ime.clipboard.ClipboardSyncBehavior
 import dev.patrickgold.florisboard.ime.core.DisplayLanguageNamesIn
@@ -1216,98 +1212,6 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
     }
 
-    val gif = Gif()
-    inner class Gif {
-        // "gif__enabled" (default off) was read by nothing but the settings summary, so GIF search ran
-        // with it off. Made to work, it would have switched GIFs off for everyone who had added a key
-        // without touching it; a new key that starts on keeps them working, and off now means off. The
-        // old key is dropped in migrate().
-        val enabled = boolean(
-            key = "gif__search_enabled",
-            default = true,
-        )
-        // Bring-your-own KLIPY API key (see KlipyGifProvider). Empty = GIF search disabled.
-        val klipyApiKey = string(
-            key = "gif__klipy_api_key",
-            default = "",
-        )
-        val contentFilter = enum(
-            key = "gif__content_filter",
-            default = GifContentFilter.HIGH,
-        )
-        // Stable per-install id sent to KLIPY for relevance/localization (generated on first use).
-        val customerId = string(
-            key = "gif__customer_id",
-            default = "",
-        )
-        // Recently searched terms + recently inserted GIFs, for quick re-access.
-        val history = custom(
-            key = "gif__history",
-            default = GifHistory.Empty,
-            serializer = GifHistory.Serializer,
-        )
-    }
-
-    // On-device translation bar (issue #424). Both are catalog codes ("de", "zh_hant", "en"); the source
-    // may also be empty, which means "detect it". The target is empty until the bar is first opened, when
-    // it is set to the likeliest choice (see TranslateBarController.initialTarget) and then remembered.
-    val translation = Translation()
-    inner class Translation {
-        val sourceLanguage = string(
-            key = "translation__source_language",
-            default = "",
-        )
-        val targetLanguage = string(
-            key = "translation__target_language",
-            default = "",
-        )
-    }
-
-    val sticker = Sticker()
-    inner class Sticker {
-        // The folder the user picked, as a SAF tree URI we hold a persisted read permission on.
-        // Empty = the sticker panel is off, which is also what an revoked permission falls back to.
-        val folderUri = string(
-            key = "sticker__folder_uri",
-            default = "",
-        )
-        // Display name of that folder, kept so the settings row can name it without touching SAF.
-        val folderName = string(
-            key = "sticker__folder_name",
-            default = "",
-        )
-        // Smallest thumbnail width in dp; the grid fits as many columns as this allows.
-        val thumbnailSize = int(
-            key = "sticker__thumbnail_size",
-            default = 72,
-        )
-        val historyRecentMaxSize = int(
-            key = "sticker__history_recent_max_size",
-            default = 16,
-        )
-        // Ask for a second tap before a sticker is sent (#308). Off by default: it costs every send a
-        // tap to save the occasional wrong one, which is only worth it to someone who keeps making
-        // that mistake. A quick double-tap arms and confirms in one motion, so the habit survives.
-        val confirmBeforeInsert = boolean(
-            key = "sticker__confirm_before_insert",
-            default = false,
-        )
-        // Favourites and recently used, per category (see StickerHistory).
-        val historyData = custom(
-            key = "sticker__history_data",
-            default = StickerHistory.Empty,
-            serializer = StickerHistory.Serializer,
-        )
-        // What the user decided about their packs beyond what the folder says: the order of the tabs
-        // and the sticker that stands for each one. Keyed by pack name, because a renamed folder is a
-        // different document id (see StickerPackSettings).
-        val packSettings = custom(
-            key = "sticker__pack_settings",
-            default = StickerPackSettings.Empty,
-            serializer = StickerPackSettings.Serializer,
-        )
-    }
-
     val gestures = Gestures()
     inner class Gestures {
         val swipeUp = enum(
@@ -1941,8 +1845,12 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
     override fun migrate(entry: PreferenceMigrationEntry): PreferenceMigrationEntry {
         return when (entry.key) {
 
-            // The GIF switch that never switched anything; see Gif.enabled.
-            "gif__enabled" -> entry.reset()
+            // Dictator has no Dictate Cloud. A backup that dictated through it goes on with the phone's own
+            // model, and one that reworded through it asks for a provider again.
+            "dictate__transcription_provider_id" ->
+                if (entry.rawValue.trim('"') == "cloud") entry.transform(rawValue = "local") else entry.keepAsIs()
+            "dictate__rewording_provider_id" ->
+                if (entry.rawValue.trim('"') == "cloud") entry.reset() else entry.keepAsIs()
 
             // Migrate media prefs to emoji prefs
             // Keep migration rule until: 0.6 dev cycle

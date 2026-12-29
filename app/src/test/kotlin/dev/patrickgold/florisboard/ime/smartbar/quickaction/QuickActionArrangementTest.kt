@@ -180,11 +180,9 @@ class QuickActionArrangementTest : FunSpec({
             )
             restored.dynamicActions.first() shouldBe QuickAction.InsertKey(TextKeyData.CLIPBOARD_SELECT_ALL)
             restored.contains(QuickAction.InsertKey(TextKeyData.IME_UI_MODE_EDITING)) shouldBe true
-            // Scan text (issue #390) is the same story one release later: it ships switched off nowhere,
-            // it is simply new, and an existing arrangement has to grow to include it.
-            restored.contains(QuickAction.InsertKey(TextKeyData.IME_UI_MODE_SCAN)) shouldBe true
-            // And translation (issue #424) after it.
-            restored.contains(QuickAction.InsertKey(TextKeyData.TRANSLATE)) shouldBe true
+            // The panels Dictator does not have never come back.
+            restored.contains(QuickAction.InsertKey(TextKeyData.IME_UI_MODE_SCAN)) shouldBe false
+            restored.contains(QuickAction.InsertKey(TextKeyData.TRANSLATE)) shouldBe false
             // And the transcription provider picker (issue #431).
             restored.contains(QuickAction.InsertKey(TextKeyData.DICTATE_SWITCH_PROVIDER)) shouldBe true
             // And the way back to the classic layout.

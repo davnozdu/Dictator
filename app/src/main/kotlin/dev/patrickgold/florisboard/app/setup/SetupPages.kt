@@ -61,7 +61,6 @@ import dev.patrickgold.florisboard.app.settings.dictate.ProviderSetupHandoff
 import dev.patrickgold.florisboard.app.settings.dictate.modelLanguagesAndSize
 import dev.patrickgold.florisboard.app.settings.dictate.providerIcon
 import dev.patrickgold.florisboard.dictate.DictateLanguages
-import dev.patrickgold.florisboard.dictate.provider.LocalModelCatalog
 import dev.patrickgold.florisboard.dictate.provider.LocalModelDownloads
 import dev.patrickgold.florisboard.dictate.provider.LocalModelManager
 import dev.patrickgold.florisboard.dictate.provider.LocalModelSpec
@@ -108,7 +107,6 @@ internal fun FlorisStepLayoutScope.SetupPageContent(
     activeModelId: String?,
     onOpenPage: (SetupPage) -> Unit,
     onSaveKey: (providerId: String, key: String) -> Unit,
-    onOpenCloud: () -> Unit,
     onOpenEditor: (target: String) -> Unit,
     onDownloadModel: (LocalModelSpec) -> Unit,
     onUseModel: (LocalModelSpec) -> Unit,
@@ -117,7 +115,6 @@ internal fun FlorisStepLayoutScope.SetupPageContent(
         StepText(stringRes(R.string.setup__online__intro))
         Spacer(modifier = Modifier.height(16.dp))
         OnlineWays(
-            onCloud = onOpenCloud,
             onOwnKey = { onOpenPage(SetupPage.OWN_KEY) },
             onServer = { onOpenEditor(ProviderSetupHandoff.ADD_CUSTOM) },
         )
@@ -149,7 +146,6 @@ internal fun FlorisStepLayoutScope.ChooseWay(
     /** The language to name when no model on the phone does it well, null when one does. */
     weakLanguage: String?,
     onPhone: () -> Unit,
-    onCloud: () -> Unit,
     onOwnKey: () -> Unit,
     onServer: () -> Unit,
 ) {
@@ -163,7 +159,7 @@ internal fun FlorisStepLayoutScope.ChooseWay(
         onClick = onPhone,
     )
     Spacer(modifier = Modifier.height(12.dp))
-    OnlineWays(onCloud = onCloud, onOwnKey = onOwnKey, onServer = onServer)
+    OnlineWays(onOwnKey = onOwnKey, onServer = onServer)
 }
 
 /**
@@ -181,20 +177,10 @@ internal fun FlorisStepLayoutScope.ChooseWay(
  */
 @Composable
 internal fun OnlineWays(
-    onCloud: () -> Unit,
     onOwnKey: () -> Unit,
     onServer: () -> Unit,
     forRewording: Boolean = false,
 ) {
-    WayCard(
-        icon = providerIcon(ProviderRegistry.CLOUD.id),
-        title = stringRes(R.string.dictate__cloud_title),
-        body = stringRes(
-            if (forRewording) R.string.rewording_setup__cloud_body else R.string.setup__choose__cloud_body,
-        ),
-        onClick = onCloud,
-    )
-    Spacer(modifier = Modifier.height(12.dp))
     WayCard(
         icon = Icons.Default.Key,
         title = stringRes(R.string.setup__provider__choice_own_title),
