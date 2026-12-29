@@ -44,6 +44,7 @@
           has actually been used in, from the remembered positions.
      -->
     <queries>
+        <package android:name="com.davnozdu.openvision" />
         <intent>
             <action android:name="android.view.InputMethod"/>
         </intent>

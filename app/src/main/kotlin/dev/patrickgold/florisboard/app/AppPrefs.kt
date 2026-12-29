@@ -425,6 +425,7 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "dictate__audio_focus",
             default = true,
         )
+        val rayaEnabled = boolean(key = "dictate__raya_enabled", default = false)
         // Route recording through a connected Bluetooth (SCO) microphone when available.
         val useBluetoothMic = boolean(
             key = "dictate__use_bluetooth_mic",

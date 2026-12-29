@@ -5513,7 +5513,38 @@ object DictateController {
      * when it opens, and a cloud account has nothing to load. Fire-and-forget like [warmUp] — a model that
      * fails to load here is loaded, and reported, by the transcription itself.
      */
+    private var keyboardWarmup: Job? = null
+    private var loadingModel: Job? = null
+
+    fun releaseKeyboardStandby() {
+        keyboardWarmup?.cancel()
+        keyboardWarmup = null
+    }
+
+    fun prepareKeyboard(context: Context) {
+        releaseKeyboardStandby()
+        val app = context.applicationContext
+        val state = app.keyboardManager().value.activeState
+        if (state.isIncognitoMode || state.keyVariation == KeyVariation.PASSWORD ||
+            app.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        keyboardWarmup = scope.launch {
+            if (recorder != null || startJob?.isActive == true || _state.value !is UiState.Idle) return@launch
+            if (!prefs.dictate.useBluetoothMic.get()) launch(Dispatchers.IO) {
+                runCatching { RecordingController.prepare(prefs.dictate.audioInputSource.get().resolve(app)) }
+            }
+            if (prefs.dictate.skipSilentRecordings.get() || prefs.dictate.trimSilentGaps.get()) {
+                launch { runCatching { SpeechGate.prewarm(app) } }
+            }
+            if (transcriptionAccount().providerId == ProviderRegistry.LOCAL.id &&
+                LocalTranscriptionProvider.residentModels.value.isEmpty()
+            ) preloadLocalModel(app)
+        }
+    }
+
     private fun preloadLocalModel(appContext: Context) {
+        if (loadingModel?.isActive == true) return
         val account = transcriptionAccount()
         val preset = presetFor(account)
         if (preset.transcriptionApi != TranscriptionApi.LOCAL_ONDEVICE) return
@@ -5522,7 +5553,7 @@ object DictateController {
         if (!LocalModelManager.isInstalled(appContext, model)) return
         val language = prefs.dictate.activeInputLanguage.get().takeIf { it != DictateLanguages.DETECT }
         LocalTranscriptionProvider.setIdleUnloadMillis(prefs.dictate.localModelUnloadMinutes.get() * 60_000L)
-        scope.launch {
+        loadingModel = scope.launch(Dispatchers.IO) {
             val startedAt = SystemClock.elapsedRealtime()
             LocalTranscriptionProvider(
                 LocalTranscriptionProvider.modelDir(appContext, model),

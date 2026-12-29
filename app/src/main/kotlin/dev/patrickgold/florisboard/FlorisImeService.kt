@@ -375,6 +375,7 @@ class FlorisImeService : LifecycleInputMethodService() {
     }
 
     override fun onDestroy() {
+        DictateController.releaseKeyboardStandby()
         super.onDestroy()
         // If the service is torn down mid-recording, finalize and keep the audio and release the mic
         // instead of leaking the (process-scoped) recorder (issue #147). No-op when not recording, and
@@ -537,6 +538,7 @@ class FlorisImeService : LifecycleInputMethodService() {
             inputFeedbackController.updateSystemPrefsState()
             keyboardManager.onWindowShown()
             clipboardManager().value.sharing.setVisible(true)
+            DictateController.prepareKeyboard(this)
         } else {
             flogWarning(LogTopic.IMS_EVENTS) { "Ignoring (is already shown)" }
         }
@@ -547,6 +549,7 @@ class FlorisImeService : LifecycleInputMethodService() {
     }
 
     override fun onWindowHidden() {
+        DictateController.releaseKeyboardStandby()
         super.onWindowHidden()
         clipboardManager().value.sharing.setVisible(false)
         AppUpdates.checkDaily(this)

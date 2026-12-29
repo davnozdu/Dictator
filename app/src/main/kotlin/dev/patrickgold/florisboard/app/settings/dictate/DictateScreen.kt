@@ -96,6 +96,7 @@ import dev.patrickgold.florisboard.dictate.DictateLanguages
 import dev.patrickgold.florisboard.dictate.DictateLegacyLayout
 import dev.patrickgold.florisboard.dictate.DictateRecordingAnimation
 import dev.patrickgold.florisboard.dictate.audio.AudioSpeedUp
+import dev.patrickgold.florisboard.dictate.Raya
 import dev.patrickgold.florisboard.dictate.audio.DictateAudioSource
 import dev.patrickgold.florisboard.dictate.audio.SmartTurnModel
 import dev.patrickgold.florisboard.dictate.provider.LocalModelCatalog
@@ -171,6 +172,23 @@ fun DictateScreen() = FlorisScreen {
                 onClick = { navController.navigate(Routes.Settings.DictateProviders) },
             )
 
+            SwitchPreference(
+                prefs.dictate.rayaEnabled,
+                icon = Icons.Default.TouchApp,
+                title = "Спросить Раю",
+                summary = "Кнопка на клавиатуре для перевода, краткого пересказа и вопросов",
+            )
+            val raya by prefs.dictate.rayaEnabled.collectAsState()
+            val rayaContext = LocalContext.current
+            var offerRaya by remember { mutableStateOf(false) }
+            LaunchedEffect(raya) { offerRaya = raya && !Raya.available(rayaContext) }
+            if (offerRaya) AlertDialog(
+                onDismissRequest = { offerRaya = false },
+                title = { Text("Скачать Раю?") },
+                text = { Text("Для вопросов с клавиатуры установите или обновите Раю со страницы проекта на GitHub.") },
+                confirmButton = { TextButton(onClick = { offerRaya = false; Raya.download(rayaContext) }) { Text("Скачать") } },
+                dismissButton = { TextButton(onClick = { offerRaya = false }) { Text("Позже") } },
+            )
             val selectionRaw by prefs.dictate.inputLanguages.collectAsState()
             val detectLabel = stringRes(R.string.dictate__language_detect)
             val languagesSummary = remember(selectionRaw, detectLabel) {

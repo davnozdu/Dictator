@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
@@ -491,6 +492,22 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
             .height(FlorisImeSizing.smartbarHeight)
             .onGloballyPositioned { DictateHoldTargets.barBounds = it.boundsInWindow() },
     ) {
+        val rayaEnabled by prefs.dictate.rayaEnabled.collectAsState()
+        if (rayaEnabled && !isDictating && !shouldShowInlineSuggestionsUi &&
+            !keyboardManager.activeState.isIncognitoMode &&
+            keyboardManager.activeState.keyVariation != dev.patrickgold.florisboard.ime.text.key.KeyVariation.PASSWORD
+        ) {
+            SnyggIconButton(
+                elementName = FlorisImeUi.SmartbarSharedActionsToggle.elementName,
+                modifier = Modifier.width(52.dp).height(FlorisImeSizing.smartbarHeight)
+                    .semantics { contentDescription = "Спросить Раю" },
+                onClick = { dev.patrickgold.florisboard.dictate.Raya.ask(context, hasDictateSelection) },
+            ) {
+                org.florisboard.lib.snygg.ui.SnyggText(
+                    elementName = FlorisImeUi.SmartbarCandidateClipText.elementName, text = "Рая",
+                )
+            }
+        }
         when (smartbarLayout) {
             SmartbarLayout.SUGGESTIONS_ONLY -> {
                 if (isDictating) {

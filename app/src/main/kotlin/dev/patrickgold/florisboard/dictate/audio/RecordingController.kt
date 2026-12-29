@@ -101,10 +101,14 @@ class RecordingController(private val context: Context) {
         startRequestedAt: Long = SystemClock.elapsedRealtime(),
     ) {
         if (recording) return
-        val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL, ENCODING)
-        require(minBuf > 0) { "AudioRecord unavailable on this device" }
-        val bufferSize = minBuf * 2
-        val rec = acquire(audioSource, bufferSize) ?: error("AudioRecord failed to initialize")
+        val ready = standby.getAndSet(null)
+        val warm = ready?.takeIf {
+            it.source == audioSource && it.rec.state == AudioRecord.STATE_INITIALIZED &&
+                it.rec.recordingState == AudioRecord.RECORDSTATE_STOPPED
+        }
+        if (warm == null) ready?.release()
+        val bufferSize = warm?.buffer?.size ?: inputBufferSize()
+        val rec = warm?.rec ?: acquire(audioSource, bufferSize) ?: error("AudioRecord failed to initialize")
         val file = File(context.cacheDir, AUDIO_FILE_NAME)
         val out = try {
             RandomAccessFile(file, "rw").apply {
@@ -127,9 +131,23 @@ class RecordingController(private val context: Context) {
         this.bufferSize = bufferSize
         captureLost = onCaptureLost
         longestSilentMs = 0L
-        rec.startRecording()
+        try {
+            rec.startRecording()
+            check(rec.recordingState == AudioRecord.RECORDSTATE_RECORDING)
+        } catch (failure: Exception) {
+            recording = false
+            record = null
+            raf = null
+            runCatching { out.close() }
+            runCatching { rec.release() }
+            file.delete()
+            if (warm == null) throw failure
+            start(audioSource, pcmSink, onCaptureLost, startRequestedAt)
+            return
+        }
+        Log.i("DictateLatency", "phase=micStarted prepared=${warm != null} ms=${SystemClock.elapsedRealtime() - startRequestedAt}")
         thread = Thread {
-            val buf = ByteArray(bufferSize)
+            val buf = warm?.buffer ?: ByteArray(bufferSize)
             // When the first of an unbroken run of failed reads happened, or 0 while frames are arriving.
             var failingSince = 0L
             // The same, for frames that arrive but contain nothing but zeros.
@@ -469,6 +487,36 @@ class RecordingController(private val context: Context) {
         AudioWav.header(SAMPLE_RATE, CHANNELS, BITS_PER_SAMPLE, dataLen)
 
     companion object {
+        private class Standby(val source: Int, val buffer: ByteArray, val rec: AudioRecord) {
+            fun release() { runCatching { rec.release() } }
+        }
+        private val standby = java.util.concurrent.atomic.AtomicReference<Standby?>()
+
+        private fun inputBufferSize(): Int {
+            val minimum = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL, ENCODING)
+            require(minimum > 0) { "AudioRecord unavailable on this device" }
+            return minimum * 2
+        }
+
+        // The IME owns a stopped input for at most 30 seconds. Only start() may claim it
+        // and begin capture. Cancellation releases even a recorder still being constructed.
+        @SuppressLint("MissingPermission")
+        suspend fun prepare(source: Int) {
+            val size = inputBufferSize()
+            val buffer = ByteArray(size)
+            val item = Standby(source, buffer, AudioRecord(source, SAMPLE_RATE, CHANNEL, ENCODING, size))
+            if (item.rec.state != AudioRecord.STATE_INITIALIZED || !standby.compareAndSet(null, item)) {
+                item.release()
+                return
+            }
+            try {
+                Log.i("DictateLatency", "phase=micPrepared")
+                delay(30_000L)
+            } finally {
+                if (standby.compareAndSet(item, null)) item.release()
+            }
+        }
+
         private const val AUDIO_FILE_NAME = "dictate_audio.wav"
         private const val SAMPLE_RATE = 16_000
         private const val CHANNEL = AudioFormat.CHANNEL_IN_MONO
