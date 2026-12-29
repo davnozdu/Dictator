@@ -41,7 +41,9 @@ class ClipboardSharing(
     fun load() {
         scope.launch {
             val link = runCatching { linkFile.readText() }.getOrNull()?.let(ClipboardLink::parse)
-            if (link != null && clipboard == null) start(link)
+            synchronized(this@ClipboardSharing) {
+                if (link != null && clipboard == null && linkFile.exists()) start(link)
+            }
         }
     }
 
@@ -83,7 +85,7 @@ class ClipboardSharing(
         clipboard?.stop()
         _host.value = link.host
         _state.value = SharedClipboard.State.IDLE
-        clipboard = SharedClipboard(link, OkHttpClient(), Build.MODEL, Cursor(), received, { _state.value = it })
+        clipboard = SharedClipboard(link, OkHttpClient.Builder().followRedirects(false).build(), Build.MODEL, Cursor(), received, { _state.value = it })
         clipboard?.setVisible(visible)
     }
 

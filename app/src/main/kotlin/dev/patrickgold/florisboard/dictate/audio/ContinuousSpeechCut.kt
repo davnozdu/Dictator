@@ -43,3 +43,31 @@ internal class ContinuousSpeechCut {
         return null
     }
 }
+
+/** Capture-thread tap for ordinary local dictation. No per-frame allocation or extra VAD session. */
+internal class BatchSpeechTap(private val onGap: (Long) -> Unit) {
+    private val cut = ContinuousSpeechCut()
+    private val window = FloatArray(512)
+    private var used = 0
+    private var samples = 0L
+    private var heard = false
+
+    fun feed(bytes: ByteArray, length: Int) {
+        var i = 0
+        while (i + 1 < length) {
+            val value = (bytes[i].toInt() and 255) or (bytes[i + 1].toInt() shl 8)
+            i += 2
+            samples++
+            if (value > 160 || value < -160) heard = true
+            window[used++] = value / 32768f
+            if (used == window.size) {
+                used = 0
+                if (!heard) continue
+                val at = cut.accept(window, samples) ?: continue
+                cut.reset()
+                heard = false
+                onGap(at)
+            }
+        }
+    }
+}

@@ -380,6 +380,8 @@ abstract class TrimAssets : DefaultTask() {
         val emojiFile = Regex("ime/media/emoji/annotations/(.+)\\.txt")
         from.walkTopDown().filter { it.isFile }.forEach { file ->
             val path = file.relativeTo(from).invariantSeparatorsPath
+            // Czech uses the statistical dictionary until a Latin network ships.
+            if (path == "ime/glide/cs.words" && !from.resolve("ime/glide/latin.bin").isFile) return@forEach
             val keep = popupFile.matchEntire(path)?.let { it.groupValues[1] in keptPopups }
                 ?: layoutFile.matchEntire(path)?.let { m ->
                     keptLayouts[m.groupValues[1]]?.contains(m.groupValues[2]) ?: true

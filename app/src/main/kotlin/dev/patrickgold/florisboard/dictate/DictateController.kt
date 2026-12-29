@@ -45,6 +45,7 @@ import dev.patrickgold.florisboard.dictate.audio.AudioEncode
 import dev.patrickgold.florisboard.dictate.audio.AudioSpeedUp
 import dev.patrickgold.florisboard.dictate.audio.BluetoothMicRouter
 import dev.patrickgold.florisboard.dictate.audio.LiveSpeechSplitter
+import dev.patrickgold.florisboard.dictate.audio.BatchSpeechTap
 import dev.patrickgold.florisboard.dictate.audio.MicRoute
 import dev.patrickgold.florisboard.dictate.audio.MicSwap
 import dev.patrickgold.florisboard.dictate.audio.SmartTurnModel
@@ -427,6 +428,7 @@ object DictateController {
     // text to the field as a live preview (reusing [realtimeShown] as the shown-text buffer, since
     // segmented and realtime are mutually exclusive). All formatting/rewording runs ONCE at the end via
     // finalizeAndCommit(finalizeViaComposing=true), which replaces the preview with the finished text.
+    private var backgroundAccount: ProviderAccount? = null
     private var segmentedActive = false
     private var segmentNextIndex = 0          // next index to assign to a cut segment (cut order)
     private var segmentCommitIndex = 0        // next index expected by the ordered commit drain
@@ -1720,7 +1722,7 @@ object DictateController {
         // Long-form segmented (#170): abort the background segment transcriptions; the realtime cleanup
         // below removes the progressively-shown preview text (segmented reuses realtimeShown/Context).
         if (segmentedActive) {
-            segmentJobs.forEach { it.cancel() }
+            segmentJobs.toList().forEach { it.cancel() }
             segmentJobs.clear()
             segmentAudioFiles.values.forEach { runCatching { it.delete() } }
             resetSegmentedState()
@@ -1975,11 +1977,13 @@ object DictateController {
                         .also { it.start() }
                 } else null
                 // The mic PCM tap: the realtime session (batch mode), the VAD splitter (auto-split), or none.
+                val capture = RecordingController(appContext)
                 val pcmSink: ((ByteArray, Int) -> Unit)? = when {
                     // Off the main thread: opening the stream builds an HTTP client and a WebSocket, and
                     // doing that inline stalled the UI thread long enough for Android to cancel the
                     // in-flight touch — which killed push-to-talk ~90 ms into a hold (#235).
                     !segmented -> withContext(Dispatchers.IO) { openRealtimeSession(appContext) }
+                        ?: backgroundTap(appContext, capture)
                     segmentVad != null -> { val v = segmentVad!!; { pcm, len -> v.feed(pcm, len) } }
                     else -> null
                 }
@@ -1990,7 +1994,7 @@ object DictateController {
                     Log.w(LATENCY_LOG_TAG, "phase=staleRecorder released")
                     stale.cancel()
                 }
-                recorder = RecordingController(appContext).also {
+                recorder = capture.also {
                     it.start(audioSource, pcmSink, onCaptureLost = { reason ->
                         onCaptureRouteLost(appContext, reason)
                     }, startRequestedAt = startRequestedAt)
@@ -3519,6 +3523,28 @@ object DictateController {
             !isRealtimeActive(context) &&
             !transcriptionAccount().transcriptionViaChat
 
+    // Keep the normal recorder until a quiet boundary in a long utterance. Session identity
+    // rejects queued cuts after stop/cancel. Pin the local account across all subsequent cuts.
+    private fun backgroundTap(context: Context, capture: RecordingController): ((ByteArray, Int) -> Unit)? {
+        if (outputTarget != OutputTarget.IME || livePromptArmed || carryOverAudio != null ||
+            prefs.dictate.longformMode.get().isEnabled
+        ) return null
+        val account = transcriptionAccount()
+        if (account.providerId != ProviderRegistry.LOCAL.id || account.transcriptionViaChat ||
+            LocalModelManager.inUse(context, account) != LocalModelCatalog.GIGAAM_DEV_RU_EN.id
+        ) return null
+        return BatchSpeechTap { at ->
+            scope.launch {
+                if (recorder !== capture || _state.value !is UiState.Recording) return@launch
+                if (!segmentedActive) {
+                    backgroundAccount = account
+                    initSegmented(context)
+                }
+                flushSegment(context, splitterAlreadyReset = true, cutAtSample = at)
+            }
+        }::feed
+    }
+
     private fun initSegmented(appContext: Context) {
         segmentedActive = true
         segmentNextIndex = 0
@@ -3547,11 +3573,12 @@ object DictateController {
         // Reuse the realtime shown-text context so the existing cancel/interrupt cleanup clears the preview.
         realtimeContext = appContext
         _segmentsInFlight.value = 0
-        _segmentedRecording.value = true
+        _segmentedRecording.value = backgroundAccount == null
     }
 
     private fun resetSegmentedState() {
         segmentGeneration++
+        backgroundAccount = null
         segmentedActive = false
         segmentNextIndex = 0
         segmentCommitIndex = 0
@@ -3578,7 +3605,7 @@ object DictateController {
      * through accessibility drifts out of step with what we believe is in it. The segments go to the
      * button's live caption instead, and the field gets one verified insert at the end.
      */
-    private fun segmentsHeldBack(): Boolean = outputTarget == OutputTarget.OVERLAY
+    private fun segmentsHeldBack(): Boolean = backgroundAccount != null || outputTarget == OutputTarget.OVERLAY
 
     /**
      * Cuts the current segment and keeps recording (the "Next segment" button, issue #170). The cut audio
@@ -3605,7 +3632,12 @@ object DictateController {
             val assigned = segmentMutex.withLock {
                 if (generation != segmentGeneration || !segmentedActive || _state.value !is UiState.Recording) return@withLock null
                 val i = segmentNextIndex++
-                val w = withContext(Dispatchers.IO) { recorder?.rotate(cutAtSample) }
+                val active = recorder
+                val w = withContext(Dispatchers.IO) { active?.rotate(cutAtSample) }
+                if (generation != segmentGeneration) {
+                    w?.delete()
+                    return@withLock null
+                }
                 if (w != null && w.exists() && w.length() > 0L) segmentAudioFiles[i] = w
                 segmentInFlightCount++
                 _segmentsInFlight.value = segmentInFlightCount
@@ -3631,7 +3663,7 @@ object DictateController {
      * layout and the floating button's × (#460), so every cancel button behaves the same.
      */
     fun cancelOrDiscardSegment(context: Context, discard: DiscardMotion = DiscardMotion.NONE) {
-        if (segmentedActive && _state.value is UiState.Recording) {
+        if (segmentedActive && backgroundAccount == null && _state.value is UiState.Recording) {
             stopSegmentedAndFinalize(context, discardFinal = true)
         } else if (!discardingBar) {
             cancelRecording(discard)
@@ -3657,10 +3689,15 @@ object DictateController {
         val generation = segmentGeneration
         scope.launch {
             val assigned = segmentMutex.withLock {
+                if (generation != segmentGeneration) return@launch
                 val i = segmentNextIndex++
                 val activeRecorder = recorder
                 recorder = null
                 val w = withContext(Dispatchers.IO) { activeRecorder?.stop() }
+                if (generation != segmentGeneration) {
+                    w?.delete()
+                    return@launch
+                }
                 cleanupAudioRouting()
                 if (discardFinal) {
                     // Deleted chunk: drop its audio so it lands in neither the transcript nor the history WAV.
@@ -3703,7 +3740,7 @@ object DictateController {
                     segmentIncomplete = true
                     segmentAbandoned = true
                 }
-                segmentJobs.forEach { it.cancel() }
+                segmentJobs.toList().forEach { it.cancel() }
                 segmentJobs.clear()
                 segmentResults.clear()
                 segmentInFlightCount = 0
@@ -3715,14 +3752,16 @@ object DictateController {
     }
 
     private fun launchSegmentTranscription(appContext: Context, idx: Int, wav: File, generation: Int) {
+        val pinned = backgroundAccount
         val job = scope.launch {
+            if (generation != segmentGeneration) return@launch
             // Best-effort cross-segment continuity: bias the recognizer with what's been said so far.
             val continuity = realtimeTranscript.toString()
             // One retry before giving up. A still-failed segment leaves a gap in the text, and marks the
             // dictation incomplete, so the end keeps the whole recording (see [finalizeSegmentedEnd]). The WAV
             // stays until that end either way: it is merged there or deleted with the rest.
-            val segment = transcribeSegmentRaw(appContext, wav, continuity)
-                ?: transcribeSegmentRaw(appContext, wav, continuity)
+            val segment = transcribeSegmentRaw(appContext, wav, continuity, pinned = pinned)
+                ?: transcribeSegmentRaw(appContext, wav, continuity, pinned = pinned)
             if (segment == null && generation == segmentGeneration) segmentIncomplete = true
             onSegmentResult(appContext, idx, segment?.text ?: "", generation, segment?.fallbackEngine)
         }
@@ -3759,7 +3798,7 @@ object DictateController {
                     TranscriptJoin.appendPiece(realtimeTranscript, raw, tightening)
                     if (segmentsHeldBack()) {
                         // Nothing reaches the field before stop; the caption by the button shows it instead.
-                        _interimText.value = realtimeTranscript.toString()
+                        if (backgroundAccount == null) _interimText.value = realtimeTranscript.toString()
                         continue
                     }
                     // Segments never revise each other, so edited ones simply stay the user's, and the
@@ -3780,7 +3819,8 @@ object DictateController {
      * floating button there is no preview ([segmentsHeldBack]), so the replace is the one insert.
      */
     private suspend fun finalizeSegmentedEnd(appContext: Context) {
-        val account = transcriptionAccount()
+        val ordinary = backgroundAccount != null
+        val account = backgroundAccount ?: transcriptionAccount()
         val preset = presetFor(account)
         val model = transcriptionModelFor(appContext, account, preset)
         val assembled = realtimeTranscript.toString().trim()
@@ -3857,7 +3897,7 @@ object DictateController {
         )
         finalizeAndCommit(
             appContext, assembled, recordedSeconds, live = false,
-            alreadyFormatted = false, finalizeViaComposing = true, capture = capture, handedOver = handedOver,
+            alreadyFormatted = false, finalizeViaComposing = !ordinary, capture = capture, handedOver = handedOver,
             endNotice = endNotice,
         )
         mergedWav?.delete() // history already copied it during finalize
@@ -3921,6 +3961,7 @@ object DictateController {
         wav: File,
         continuity: String,
         fallbackAccount: ProviderAccount? = null,
+        pinned: ProviderAccount? = null,
     ): SegmentText? {
         // Silence gate (issue #93): skip a segment that is just silence — e.g. the trailing pause before a
         // cut/stop — so the model can't hallucinate ghost text ("Vielen Dank" / "Thanks for watching")
@@ -3929,7 +3970,7 @@ object DictateController {
         if (prefs.dictate.skipSilentRecordings.get() && !SpeechGate.hasSpeech(appContext, wav)) {
             return SegmentText("", null)
         }
-        val account = fallbackAccount ?: transcriptionAccount()
+        val account = fallbackAccount ?: pinned ?: transcriptionAccount()
         val apiKey = account.apiKey
         val preset = presetFor(account)
         val model = transcriptionModelFor(

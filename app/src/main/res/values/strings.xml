@@ -1530,7 +1530,7 @@
     <string name="pref__clipboard__sync_to_system_clipboard__label">Sync to system clipboard</string>
     <string name="pref__clipboard__group_shared__label" comment="Preference group title: sharing the clipboard with a computer">Computer</string>
     <string name="pref__clipboard__shared__label" comment="Setting: one clipboard for phone and computer">Shared clipboard</string>
-    <string name="pref__clipboard__shared__summary_off" comment="Summary while nothing is shared. LLM-dict is the name of the computer app">Join the clipboard of this phone with the one of your computer. Set it up in LLM-dict first: it shows a code to scan with the camera.</string>
+    <string name="pref__clipboard__shared__summary_off" comment="Summary while nothing is shared. LLM-dict is the name of the computer app">Off. Connect your own Cloudflare Worker using a private link or the QR code in LLM-dict.</string>
     <string name="pref__clipboard__shared__summary_on" comment="Summary while the clipboard is shared">What you copy here is on your computer, and the other way round. Encrypted. Tap to disconnect.</string>
     <string name="pref__clipboard__shared__summary_unreachable" comment="Summary while the relay cannot be reached">No connection at the moment. It is tried again as soon as you open the keyboard.</string>
     <string name="pref__clipboard__shared__summary_refused" comment="Summary when the relay no longer accepts the link">The link is no longer valid. Disconnect and scan the code again.</string>

@@ -39,3 +39,30 @@ class ContinuousSpeechCutTest {
         assertEquals(396 * 512L, cut.accept(speech, 406 * 512L))
     }
 }
+
+class BatchSpeechTapTest {
+    @Test
+    fun silenceAndConstantLevelNeverCut() {
+        val tap = BatchSpeechTap { error("unexpected cut") }
+        val zero = ByteArray(1024)
+        val loud = ByteArray(1024) { 32 }
+        repeat(700) { tap.feed(zero, zero.size) }
+        repeat(700) { tap.feed(loud, loud.size) }
+    }
+
+    @Test
+    fun handlesPartialWindowsAndAbsoluteOffsets() {
+        val cuts = mutableListOf<Long>()
+        val tap = BatchSpeechTap { cuts.add(it) }
+        val gap = ByteArray(1024)
+        val loud = ByteArray(1024) { 32 }
+        repeat(2) {
+            for (i in 1..375) {
+                val frame = if (i in 300..303) gap else loud
+                tap.feed(frame, 320)
+                tap.feed(frame, 704)
+            }
+        }
+        assertEquals(listOf(301L * 512, 676L * 512), cuts)
+    }
+}

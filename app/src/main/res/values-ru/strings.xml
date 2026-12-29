@@ -845,7 +845,7 @@
     <string name="pref__clipboard__sync_to_system_clipboard__label">Копировать в системный буфер обмена</string>
     <string name="pref__clipboard__group_shared__label">Компьютер</string>
     <string name="pref__clipboard__shared__label">Общий буфер обмена</string>
-    <string name="pref__clipboard__shared__summary_off">Объединяет буфер телефона с буфером компьютера. Сначала включите его в LLM-dict: там появится код, который нужно отсканировать камерой.</string>
+    <string name="pref__clipboard__shared__summary_off">Выключено. Подключите свой сервер Cloudflare Workers по личной ссылке или QR-коду из LLM-dict.</string>
     <string name="pref__clipboard__shared__summary_on">Скопированное здесь появляется на компьютере и наоборот. Передаётся в зашифрованном виде. Нажмите, чтобы отключить.</string>
     <string name="pref__clipboard__shared__summary_unreachable">Сейчас нет связи. Новая попытка будет, как только вы откроете клавиатуру.</string>
     <string name="pref__clipboard__shared__summary_refused">Ссылка больше не действует. Отключите буфер и отсканируйте код заново.</string>
