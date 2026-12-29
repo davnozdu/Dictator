@@ -1456,7 +1456,6 @@ object DictateController {
         ).joinToString("\n\n").takeIf { it.isNotBlank() }
         return UiState.Error(
             message = when {
-                outOfCredit -> context.getString(R.string.dictate__error_out_of_credit)
                 retired != null -> retired.first
                 withoutText != null -> context.getString(R.string.dictate__error_prompt_without_text)
                 hint -> context.getString(R.string.dictate__error_try_on_device)

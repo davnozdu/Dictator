@@ -68,9 +68,9 @@ class LegacyEditActionTest : FunSpec({
 
         test("serialize and parse round-trip") {
             val arrangement = listOf(
-                LegacyEditAction.SCAN,
+                LegacyEditAction.CLIPBOARD,
                 LegacyEditAction.HISTORY,
-                LegacyEditAction.GIF,
+                LegacyEditAction.SWITCH,
                 LegacyEditAction.EDITING,
             )
             LegacyEditAction.parse(LegacyEditAction.serialize(arrangement)) shouldBe arrangement
