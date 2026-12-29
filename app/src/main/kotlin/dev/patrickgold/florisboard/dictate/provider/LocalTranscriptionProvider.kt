@@ -59,7 +59,7 @@ import java.util.concurrent.TimeUnit
  */
 class LocalTranscriptionProvider(
     private val modelDir: File,
-    private val numThreads: Int = 2,
+    private val numThreads: Int = BatchThreads.count,
     /**
      * How long the whole decode may take before it counts as failed, in milliseconds; 0 means no limit
      * (issue #354). Fed from the same "Request timeout" setting the cloud providers use, so the user has
@@ -221,7 +221,7 @@ class LocalTranscriptionProvider(
         if (requiredFiles(modelDir.name).any { !File(modelDir, it).exists() }) return@withContext
         runCatching {
             if (LocalModelCatalog.isStreaming(modelDir.name)) {
-                OnlineRecognizerCache.acquire(modelDir, numThreads)
+                OnlineRecognizerCache.acquire(modelDir, STREAMING_THREADS)
                 OnlineRecognizerCache.endUse()
             } else {
                 val engine = RecognizerCache.acquire(modelDir, numThreads, recognizerLanguage(language))
@@ -262,7 +262,7 @@ class LocalTranscriptionProvider(
      * consumes audio incrementally by construction.
      */
     private fun transcribeStreaming(samples: FloatArray): String {
-        val recognizer = OnlineRecognizerCache.acquire(modelDir, numThreads)
+        val recognizer = OnlineRecognizerCache.acquire(modelDir, STREAMING_THREADS)
         try {
             val stream = recognizer.createStream()
             val parts = StringBuilder()
@@ -386,6 +386,9 @@ class LocalTranscriptionProvider(
         /** Whisper's ceiling, and the fallback for an id the catalog no longer knows. */
         private const val DEFAULT_MAX_SEGMENT_SECONDS = 28
         private const val VAD_WINDOW = 512
+
+        /** A live model works on a tenth of a second at a time, which more threads would not make faster. */
+        private const val STREAMING_THREADS = 2
 
 
         /** Feed size for the streaming batch path (~100 ms), matching what the live session sees. */

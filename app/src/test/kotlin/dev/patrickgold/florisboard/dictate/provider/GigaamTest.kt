@@ -41,6 +41,13 @@ class GigaamTest {
     }
 
     @Test
+    fun `only the fast cores work, and never fewer than two`() {
+        assertEquals(8, BatchThreads.countFast(List(6) { 3_628_800L } + List(2) { 4_608_000L }))
+        assertEquals(4, BatchThreads.countFast(List(4) { 1_800_000L } + List(3) { 2_400_000L } + 2_840_000L))
+        assertEquals(2, BatchThreads.countFast(List(8) { null }))
+    }
+
+    @Test
     fun `a matrix is turned over and squeezed into int8`() {
         val floats = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN)
         for (v in floatArrayOf(1f, 0f, -2f, 0f)) floats.putFloat(v)

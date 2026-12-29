@@ -24,6 +24,31 @@ internal interface BatchEngine {
     fun release()
 }
 
+/**
+ * How many threads a one-shot model in sherpa-onnx gets: one for every fast core.
+ *
+ * Upstream gives it two. On a Snapdragon 8 Elite Gen 5, where all eight cores are fast, 8 s of Czech in Fluid Speech
+ * Pro take 0.8 s with two threads and 0.47 s with eight (2026-12-29). Slow cores are left out, because the fast
+ * ones would wait for them.
+ */
+internal object BatchThreads {
+    val count: Int by lazy {
+        countFast(
+            List(Runtime.getRuntime().availableProcessors()) { cpu ->
+                runCatching {
+                    File("/sys/devices/system/cpu/cpu$cpu/cpufreq/cpuinfo_max_freq").readText().trim().toLong()
+                }.getOrNull()
+            },
+        )
+    }
+
+    /** [maxFrequencies] holds one entry per core, null where the system does not tell. */
+    fun countFast(maxFrequencies: List<Long?>): Int {
+        val fastest = maxFrequencies.maxOfOrNull { it ?: 0L } ?: 0L
+        return maxFrequencies.count { it != null && it >= fastest * 0.7 }.coerceIn(2, 8)
+    }
+}
+
 /** Everything sherpa-onnx runs. */
 internal class SherpaEngine(private val recognizer: OfflineRecognizer) : BatchEngine {
     override fun decode(samples: FloatArray): String {
