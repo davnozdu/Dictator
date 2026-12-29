@@ -44,6 +44,7 @@ class LiveSpeechSplitter(
     context: Context,
     private val pauseThresholdMs: Int,
     private val useSmartTurn: Boolean,
+    private val continuousCuts: Boolean = false,
     private val onPause: (cutAtSample: Long) -> Unit,
 ) {
     private val appContext = context.applicationContext
@@ -57,7 +58,16 @@ class LiveSpeechSplitter(
     fun start() {
         if (running) return
         running = true
-        worker = Thread({ loop() }, "dictate-vad-split").also {
+        worker = Thread({
+            try {
+                loop()
+            } finally {
+                // A missing model or failed native session must stop the producer too.
+                running = false
+                queue.clear()
+                inferenceExecutor.shutdownNow()
+            }
+        }, "dictate-vad-split").also {
             it.isDaemon = true
             it.start()
         }
@@ -110,22 +120,34 @@ class LiveSpeechSplitter(
         }.getOrNull() ?: return
 
         val window = FloatArray(SpeechGate.VAD_WINDOW)
-        val turnBuffer = SmartTurnPcmBuffer()
+        val turnBuffer = if (useSmartTurn) SmartTurnPcmBuffer() else null
+        val continuous = if (continuousCuts && !useSmartTurn) ContinuousSpeechCut() else null
+        var heardSpeech = false
         var filled = 0
         // Samples taken in since the recording started: the same count as the recorder's, so a cut position
         // computed here means the same moment in its file.
         var processed = 0L
         // Pipecat invokes Smart Turn after Silero reports 0.2 seconds of silence. An incomplete turn then
-        // falls back to stop_secs (the user-facing maximum-pause slider, 2–8 seconds in Dictate).
+        // falls back to stop_secs (the user-facing maximum-pause slider, 1–8 seconds in Dictate).
         val windowMs = SpeechGate.VAD_WINDOW * 1000 / AudioDecode.TARGET_SAMPLE_RATE
         val smartTurnWindows = ((SMART_TURN_VAD_STOP_MS + windowMs - 1) / windowMs).coerceAtLeast(1)
         val fallbackWindows = ((pauseThresholdMs + windowMs - 1) / windowMs).coerceAtLeast(smartTurnWindows)
         val policy = SmartTurnPausePolicy(smartTurnWindows, fallbackWindows)
 
-        fun resetDetector(keepSamples: Int = 0) {
-            if (keepSamples > 0) turnBuffer.keepNewest(keepSamples) else turnBuffer.clear()
+        fun resetDetector() {
+            heardSpeech = false
+            continuous?.reset()
+            turnBuffer?.clear()
             filled = 0
             runCatching { vad.reset() }
+        }
+
+        fun cut(cutAt: Long) {
+            heardSpeech = false
+            continuous?.reset()
+            // Keep the detector state: the next word may already be in its onset buffer.
+            turnBuffer?.keepNewest((processed - cutAt).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+            runCatching { onPause(cutAt) }
         }
 
         fun handle(action: SmartTurnPausePolicy.Action) {
@@ -133,16 +155,13 @@ class LiveSpeechSplitter(
                 SmartTurnPausePolicy.Action.None -> Unit
                 SmartTurnPausePolicy.Action.BeginTurn -> {
                     // Match Pipecat's 500 ms pre-speech buffer plus the VAD's 200 ms start confirmation.
-                    turnBuffer.keepNewest(PRE_SPEECH_SAMPLES)
+                    turnBuffer?.keepNewest(PRE_SPEECH_SAMPLES)
                 }
                 is SmartTurnPausePolicy.Action.Cut -> {
-                    val cutAt = cutPosition(processed, action.silentWindows)
-                    // What follows the cut opens the next turn, so the next analysis hears its start too.
-                    resetDetector(keepSamples = (processed - cutAt).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
-                    runCatching { onPause(cutAt) }
+                    cut(cutPosition(processed, action.silentWindows))
                 }
                 is SmartTurnPausePolicy.Action.Analyze -> {
-                    if (!useSmartTurn) {
+                    if (turnBuffer == null) {
                         // Smart Turn disabled/undownloaded → behave as the pure VAD silence timer: report no
                         // semantic signal so the policy cuts only via the maximum-pause fallback.
                         queue.offer(Event.Prediction(action.epoch, null))
@@ -178,7 +197,7 @@ class LiveSpeechSplitter(
                     continue
                 }
                 val chunk = (event as Event.Audio).samples
-                turnBuffer.append(chunk)
+                turnBuffer?.append(chunk)
                 var idx = 0
                 while (idx < chunk.size) {
                     val take = minOf(SpeechGate.VAD_WINDOW - filled, chunk.size - idx)
@@ -192,9 +211,19 @@ class LiveSpeechSplitter(
                     processed += take
                     if (filled < SpeechGate.VAD_WINDOW) continue
                     filled = 0
-                    runCatching { vad.acceptWaveform(window) }
-                    val speech = runCatching { vad.isSpeechDetected() }.getOrDefault(false)
+                    vad.acceptWaveform(window)
+                    val speech = vad.isSpeechDetected()
+                    // Only the speech flag is needed. Otherwise native PCM accumulates until reset.
+                    while (!vad.empty()) vad.pop()
+                    if (speech) heardSpeech = true
                     handle(policy.onVadWindow(speech))
+                    if (heardSpeech && continuous != null) {
+                        val candidate = continuous.accept(window, processed)
+                        if (candidate != null && speech) {
+                            policy.reset()
+                            cut(candidate)
+                        }
+                    }
                 }
             }
         } catch (_: Throwable) {

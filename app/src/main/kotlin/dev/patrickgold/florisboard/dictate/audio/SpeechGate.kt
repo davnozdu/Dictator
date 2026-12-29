@@ -307,6 +307,8 @@ object SpeechGate {
      * on-disk size doesn't match the expected model. Internal so the live splitter ([LiveSpeechSplitter])
      * can reuse the same bundled model.
      */
+    // Prewarm and AUTO can both extract the asset on the first recording.
+    @Synchronized
     internal fun ensureVadModel(appContext: Context): File? {
         val dest = File(File(appContext.filesDir, "vad").apply { mkdirs() }, "silero_vad.onnx")
         if (dest.isFile && dest.length() == VAD_MODEL_BYTES) return dest

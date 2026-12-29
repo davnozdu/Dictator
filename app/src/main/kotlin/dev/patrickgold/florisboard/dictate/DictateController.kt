@@ -360,7 +360,7 @@ object DictateController {
     private var realtimeSession: RealtimeSession? = null
     private val realtimeFinal = StringBuilder()      // accumulated finalized segments
     @Volatile private var realtimeFailed = false     // stream errored → fall back to batch on stop
-    private var realtimeClosed: CompletableDeferred<Unit>? = null
+    @Volatile private var realtimeClosed: CompletableDeferred<Unit>? = null
     private var realtimeContext: Context? = null     // app context to edit the field's provisional text
     private val realtimeShown = StringBuilder()       // text currently committed to the field this session
     /** The transcript [realtimeShown] was last written from: what the user sees, and takes over by editing it. */
@@ -421,7 +421,6 @@ object DictateController {
     private var realtimeHidden = false
     /** When the stream last produced text; the tail wait on stop measures the provider's silence from here (#372). */
     @Volatile private var realtimeLastTextAt = 0L
-    @Volatile private var realtimeCancelled = false   // block late stream callbacks from re-adding text
 
     // --- Long-form segmented dictation (issue #170) ---------------------------------------------
     // Segmented mode transcribes cut segments in the background while recording continues, appending raw
@@ -1726,12 +1725,11 @@ object DictateController {
             segmentAudioFiles.values.forEach { runCatching { it.delete() } }
             resetSegmentedState()
         }
-        // Tear down any realtime stream (#128) and remove the live provisional text from the field. Set the
-        // cancelled flag first so any stream callback still queued on the main thread can't re-add the text.
-        realtimeCancelled = true
+        // Tear down any realtime stream (#128) and remove the live provisional text from the field. Clear the
+        // session identity first so any stream callback still queued on the main thread can't re-add the text.
+        realtimeClosed = null
         realtimeSession?.cancel()
         realtimeSession = null
-        realtimeClosed = null
         _interimText.value = ""
         realtimeContext?.let { ctx -> runCatching { sink(ctx).clearDictationPreview(realtimeShown.toString()) } }
         realtimeShown.setLength(0)
@@ -1958,12 +1956,22 @@ object DictateController {
                 // thought is complete; the configured pause remains the Pipecat-style safety fallback.
                 segmentVad?.release()
                 segmentVad = if (segmented && prefs.dictate.longformMode.get() == DictateLongformMode.AUTO) {
+                    val account = transcriptionAccount()
+                    val generation = segmentGeneration
                     LiveSpeechSplitter(
                         appContext,
                         prefs.dictate.longformAutoSplitSeconds.get() * 1000,
                         useSmartTurn = prefs.dictate.smartTurnEnabled.get() &&
                             SmartTurnModel.isModelAvailable(appContext),
-                    ) { cutAt -> flushSegment(appContext, splitterAlreadyReset = true, cutAtSample = cutAt) }
+                        continuousCuts = account.providerId == ProviderRegistry.LOCAL.id &&
+                            LocalModelManager.inUse(appContext, account) == LocalModelCatalog.GIGAAM_DEV_RU_EN.id,
+                    ) { cutAt ->
+                        scope.launch {
+                            if (generation == segmentGeneration) {
+                                flushSegment(appContext, splitterAlreadyReset = true, cutAtSample = cutAt)
+                            }
+                        }
+                    }
                         .also { it.start() }
                 } else null
                 // The mic PCM tap: the realtime session (batch mode), the VAD splitter (auto-split), or none.
@@ -2018,10 +2026,9 @@ object DictateController {
                 // ahead of a busy microphone stayed connected with nothing to send (#147).
                 recorder?.cancel()
                 recorder = null
-                realtimeCancelled = true
+                realtimeClosed = null
                 realtimeSession?.cancel()
                 realtimeSession = null
-                realtimeClosed = null
                 segmentVad?.release()
                 segmentVad = null
                 _livePromptActive.value = false
@@ -3162,7 +3169,6 @@ object DictateController {
         val language = prefs.dictate.activeInputLanguage.get().takeIf { it != DictateLanguages.DETECT }
         realtimeFinal.setLength(0)
         realtimeFailed = false
-        realtimeCancelled = false
         _interimText.value = ""
         realtimeContext = appContext
         realtimeShown.setLength(0)
@@ -3198,7 +3204,7 @@ object DictateController {
         // sees nothing until stop. The stream itself runs identically either way; this is purely what the
         // user is shown, so hiding it costs no speed and removes the word-by-word churn.
         suspend fun showLive(full: String) {
-            if (realtimeCancelled) return   // a late callback must not re-add text after a cancel or a finalize
+            if (realtimeClosed !== closed) return   // a late callback must not re-add text after a cancel or a finalize
             _interimText.value = full
             realtimeTranscript.setLength(0)
             realtimeTranscript.append(full)
@@ -3250,14 +3256,18 @@ object DictateController {
             override fun onPartial(text: String) {
                 // Stamped here rather than in showLive: this is when the provider spoke, which is what the
                 // tail wait on stop is measuring — not when a queued coroutine got around to the field.
+                if (realtimeClosed !== closed) return
                 realtimeLastTextAt = SystemClock.elapsedRealtime()
                 scope.launch {
+                    if (realtimeClosed !== closed) return@launch
                     showLive(TranscriptJoin.join(realtimeFinal.toString(), text, tightening))
                 }
             }
             override fun onFinalSegment(text: String) {
+                if (realtimeClosed !== closed) return
                 realtimeLastTextAt = SystemClock.elapsedRealtime()
                 scope.launch {
+                    if (realtimeClosed !== closed) return@launch
                     TranscriptJoin.appendPiece(realtimeFinal, text, tightening)
                     showLive(realtimeFinal.toString())
                 }
@@ -3265,14 +3275,18 @@ object DictateController {
             // The provider's whole transcript so far (Gemini Live, #488). showLive already works from the
             // whole text, so the preview follows an edit to earlier words like it follows any other change.
             override fun onTranscriptReplaced(text: String) {
+                if (realtimeClosed !== closed) return
                 realtimeLastTextAt = SystemClock.elapsedRealtime()
                 scope.launch {
+                    if (realtimeClosed !== closed) return@launch
                     realtimeFinal.setLength(0)
                     realtimeFinal.append(text.trim())
                     showLive(realtimeFinal.toString())
                 }
             }
-            override fun onError(t: Throwable) { realtimeFailed = true }
+            override fun onError(t: Throwable) {
+                if (realtimeClosed === closed) realtimeFailed = true
+            }
             override fun onClosed() { closed.complete(Unit) }
         }
         val session = runCatching {
@@ -3300,7 +3314,10 @@ object DictateController {
                     clientCertAlias = account.clientCertAlias,
                 )
             }
-        }.getOrElse { realtimeFailed = true; null } ?: return null
+        }.getOrElse { realtimeFailed = true; null } ?: run {
+            realtimeClosed = null
+            return null
+        }
         realtimeSession = session
         // On-device runs at the recorder's native rate, so no resampling step is needed.
         val targetRate = if (api == null) AudioDecode.TARGET_SAMPLE_RATE else RealtimeClient.sampleRateFor(api)
@@ -3387,7 +3404,6 @@ object DictateController {
         val live = livePromptArmed
         livePromptArmed = false
         val closed = realtimeClosed
-        realtimeClosed = null
         setTranscribing()
         val appContext = context.applicationContext
         transcribeJob = scope.launch {
@@ -3415,7 +3431,8 @@ object DictateController {
                 // wait began left `closed.await()` with nothing to suspend for, and its last segment can
                 // still be waiting behind this coroutine.
                 yield()
-                realtimeCancelled = true
+                if (realtimeClosed !== closed) return@launch
+                realtimeClosed = null
                 // The transcript is everything the stream produced (finals + last partial), which with a
                 // hidden preview (#345) is the only place it exists; fall back to the finalized-segments
                 // buffer only if the stream produced nothing at all.
@@ -3467,8 +3484,10 @@ object DictateController {
                 )
                 wavFile?.delete()
             } catch (c: CancellationException) {
+                if (realtimeClosed === closed) realtimeClosed = null
                 throw c
             } catch (t: Throwable) {
+                if (realtimeClosed === closed) realtimeClosed = null
                 _interimText.value = ""
                 val handedOver = withdrawPreview(appContext)
                 realtimeTranscript.setLength(0)
@@ -3527,7 +3546,6 @@ object DictateController {
         previewUnseen = null
         // Reuse the realtime shown-text context so the existing cancel/interrupt cleanup clears the preview.
         realtimeContext = appContext
-        realtimeCancelled = false
         _segmentsInFlight.value = 0
         _segmentedRecording.value = true
     }
@@ -3585,7 +3603,7 @@ object DictateController {
         if (!splitterAlreadyReset) segmentVad?.notifyCut()
         scope.launch {
             val assigned = segmentMutex.withLock {
-                if (!segmentedActive || _state.value !is UiState.Recording) return@withLock null
+                if (generation != segmentGeneration || !segmentedActive || _state.value !is UiState.Recording) return@withLock null
                 val i = segmentNextIndex++
                 val w = withContext(Dispatchers.IO) { recorder?.rotate(cutAtSample) }
                 if (w != null && w.exists() && w.length() > 0L) segmentAudioFiles[i] = w
@@ -4563,10 +4581,9 @@ object DictateController {
         recorder = null
         _livePromptActive.value = false
         // Realtime (#128): drop the stream; the WAV is stashed below and recoverable via batch as usual.
-        realtimeCancelled = true
+        realtimeClosed = null
         realtimeSession?.cancel()
         realtimeSession = null
-        realtimeClosed = null
         _interimText.value = ""
         realtimeContext?.let { ctx -> runCatching { sink(ctx).clearDictationPreview(realtimeShown.toString()) } }
         realtimeShown.setLength(0)

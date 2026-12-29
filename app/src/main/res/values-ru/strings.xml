@@ -1672,7 +1672,7 @@
     <string name="dictate__longform_title">Длинная диктовка</string>
     <string name="dictate__longform_summary">Транскрибируйте длинные диктовки в фоне, часть за частью, пока вы продолжаете говорить — нажмите «Далее» во время записи, чтобы отправить текущую часть, чтобы не было долгого ожидания в конце.</string>
     <string name="dictate__longform_autosplit_title">Умное авторазделение</string>
-    <string name="dictate__longform_autosplit_summary">Silero находит паузы, затем Smart Turn проверяет, завершена ли ваша мысль. При длительной тишине используется максимальная пауза как запасной вариант.</string>
+    <string name="dictate__longform_autosplit_summary">Текст появляется по частям, пока вы говорите. GigaAM-Dev ищет и короткие паузы в длинной речи. Если включён Smart Turn, он определяет конец мысли.</string>
     <string name="dictate__longform_autosplit_threshold_title">Максимальная пауза</string>
     <string name="dictate__longform_pause_length_title">Длительность паузы</string>
     <string name="dictate__longform_autosplit_value">{seconds} с</string>

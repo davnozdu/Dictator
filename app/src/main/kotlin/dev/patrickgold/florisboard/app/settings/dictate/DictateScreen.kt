@@ -787,8 +787,8 @@ private fun LongformDialog(
                     onValueChangeFinished = {
                         scope.launch { prefs.dictate.longformAutoSplitSeconds.set(sliderValue.roundToInt()) }
                     },
-                    valueRange = 2f..8f,
-                    steps = 5,
+                    valueRange = 1f..8f,
+                    steps = 6,
                 )
                 SmartTurnRow()
             }

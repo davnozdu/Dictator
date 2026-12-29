@@ -1682,7 +1682,7 @@
     <string name="dictate__longform_title">Dlouhé diktování</string>
     <string name="dictate__longform_summary">Přepisuj dlouhá diktování na pozadí, část po části, zatímco mluvíš dál — během nahrávání klepni na Další pro odeslání aktuální části, takže na konci není dlouhé čekání.</string>
     <string name="dictate__longform_autosplit_title">Chytré automatické dělení</string>
-    <string name="dictate__longform_autosplit_summary">Silero rozpozná pauzy, poté Smart Turn zkontroluje, zda je tvá myšlenka dokončená. Trvalé ticho použije maximální pauzu jako záložní řešení.</string>
+    <string name="dictate__longform_autosplit_summary">Text se zobrazuje po částech během diktování. GigaAM-Dev hledá v delší řeči i krátké pauzy. Zapnutý Smart Turn čeká na dokončení myšlenky nebo na maximální délku pauzy.</string>
     <string name="dictate__longform_autosplit_threshold_title">Maximální pauza</string>
     <string name="dictate__longform_pause_length_title">Délka pauzy</string>
     <string name="dictate__longform_autosplit_value">{seconds} s</string>

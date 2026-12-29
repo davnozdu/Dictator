@@ -190,10 +190,10 @@ class LocalTranscriptionProvider(
                     // Past what this model takes in one go, segment at speech pauses (VAD) so the tail
                     // isn't dropped. Anything shorter takes the single-pass path — no VAD overhead, and
                     // no seam for punctuation to fall through. See [maxSegmentSeconds].
-                    if (vadFile.exists() && samples.size > singlePassSamples) {
-                        transcribeSegmented(recognizer, vadFile, samples)
-                    } else {
-                        decodeOnce(recognizer, samples)
+                    when {
+                        samples.size <= singlePassSamples -> decodeOnce(recognizer, samples)
+                        vadFile.exists() -> transcribeSegmented(recognizer, vadFile, samples)
+                        else -> decodeBounded(recognizer, samples)
                     }
                 } finally {
                     RecognizerCache.endUse()
@@ -318,7 +318,7 @@ class LocalTranscriptionProvider(
     /**
      * Long-audio path: a Silero VAD splits the waveform into speech segments (each capped well under
      * Whisper's 30 s window), every segment is transcribed and the texts are joined in order. Falls back
-     * to a single pass if the VAD detects no speech at all.
+     * to bounded passes if the VAD detects no speech at all.
      */
     private fun transcribeSegmented(
         recognizer: BatchEngine,
@@ -362,7 +362,13 @@ class LocalTranscriptionProvider(
         } finally {
             vad.release()
         }
-        return parts.toString().trim().ifBlank { decodeOnce(recognizer, samples) }
+        return parts.toString().trim().ifBlank { decodeBounded(recognizer, samples) }
+    }
+
+    private fun decodeBounded(recognizer: BatchEngine, samples: FloatArray): String {
+        val out = StringBuilder()
+        appendDecoded(recognizer, samples, out)
+        return out.toString()
     }
 
     private fun drainSegments(vad: Vad, recognizer: BatchEngine, out: StringBuilder) {
