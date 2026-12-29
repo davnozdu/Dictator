@@ -221,8 +221,8 @@ class ClipboardManager(
      * Called by system clipboard when the system primary clip has changed.
      */
     override fun onPrimaryClipChanged() {
-        // Do not persist, queue or export private copies. Android still owns the current clip.
-        if (privateCopy()) return
+        // A private copy can be pasted, and that is all: it is not persisted, queued or exported.
+        val secret = privateCopy()
         val syncBehavior = prefs.clipboard.syncToFloris.get()
         if (!prefs.clipboard.useInternalClipboard.get() || syncBehavior != ClipboardSyncBehavior.NO_EVENTS) {
             val systemPrimaryClip = systemClipboardManager.primaryClip
@@ -266,8 +266,15 @@ class ClipboardManager(
                     return@launch
                 }
 
-                if (privateCopy()) return@launch
                 val isEqual = internalPrimaryClip?.isEqualTo(systemPrimaryClip) == true
+                if (secret || privateCopy()) {
+                    // Not cloned either, that would be a file of it.
+                    if (!isEqual) {
+                        primaryClip = ClipboardItem.fromClipData(appContext, systemPrimaryClip, cloneUri = false)
+                            .copy(isSensitive = true)
+                    }
+                    return@launch
+                }
                 if (!isEqual) {
                     val item = ClipboardItem.fromClipData(appContext, systemPrimaryClip, cloneUri = true)
                     primaryClip = item
@@ -328,7 +335,7 @@ class ClipboardManager(
             // seeding against a default the user has overridden would read a clipboard they asked us to
             // leave alone.
             appContext.preferenceStoreLoaded.first { it }
-            if (privateCopy() || !prefs.clipboard.syncToFloris.get().shouldSyncSet) return@launch
+            if (!prefs.clipboard.syncToFloris.get().shouldSyncSet) return@launch
             val systemPrimaryClip = tryOrNull { systemClipboardManager.primaryClip } ?: return@launch
             val item = tryOrNull {
                 ClipboardItem.fromClipData(appContext, systemPrimaryClip, cloneUri = false)
@@ -340,7 +347,7 @@ class ClipboardManager(
                 // overwrites.
                 if (primaryClip != null || primaryClipLastFromCallback != null) return@launch
                 primaryClipLastFromCallback = systemPrimaryClip
-                primaryClip = item.copy(creationTimestampMs = timestamp)
+                primaryClip = item.copy(creationTimestampMs = timestamp, isSensitive = item.isSensitive || privateCopy())
             }
         }
     }

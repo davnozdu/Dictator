@@ -47,6 +47,11 @@ class RecordingController(private val context: Context) {
     // taking the current one away — so a swap that finishes after a stop can never leak a live mic.
     private val sourceLock = Any()
     private var segmentSeq = 0
+    private val cuts = mutableListOf<File>()
+
+    /** The files [rotate] has cut off this recording, in order; whole once [stop] has returned. */
+    val cutFiles: List<File>
+        get() = synchronized(fileLock) { cuts.toList() }
     /** The source the running capture was acquired with; the fallback when a swap cannot be routed. */
     @Volatile private var activeSource = MediaRecorder.AudioSource.MIC
     private var bufferSize = 0
@@ -101,6 +106,7 @@ class RecordingController(private val context: Context) {
         startRequestedAt: Long = SystemClock.elapsedRealtime(),
     ) {
         if (recording) return
+        synchronized(fileLock) { cuts.clear() }
         val ready = standby.getAndSet(null)
         val warm = ready?.takeIf {
             it.source == audioSource && it.rec.state == AudioRecord.STATE_INITIALIZED &&
@@ -381,7 +387,7 @@ class RecordingController(private val context: Context) {
             if (bytes > 0 && base != null) {
                 val seg = File(context.cacheDir, "dictate_seg_${segmentSeq++}.wav")
                 seg.delete()
-                if (base.renameTo(seg)) seg else null
+                if (base.renameTo(seg)) seg.also(cuts::add) else null
             } else null
         } catch (_: Throwable) {
             null

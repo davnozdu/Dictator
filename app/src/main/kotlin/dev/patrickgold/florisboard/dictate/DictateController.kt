@@ -94,6 +94,7 @@ import dev.patrickgold.florisboard.dictate.provider.RewordingBlocker
 import dev.patrickgold.florisboard.dictate.provider.TranscriptionApi
 import dev.patrickgold.florisboard.dictate.provider.TranscriptionFallback
 import dev.patrickgold.florisboard.dictate.provider.TranscriptionRequest
+import dev.patrickgold.florisboard.dictate.provider.TranscriptionResult
 import dev.patrickgold.florisboard.dictate.overlay.AccessibilitySink
 import dev.patrickgold.florisboard.dictate.overlay.DictateAccessibilityService
 import dev.patrickgold.florisboard.dictate.overlay.floatingButtonTapBuzzes
@@ -791,6 +792,8 @@ object DictateController {
 
     /** Cache file name for the merged audio when a continued interrupted recording is stitched together. */
     private const val MERGED_AUDIO_NAME = "dictate_merged.wav"
+    /** The biggest model that is loaded as soon as the keyboard opens: GigaAM-Dev is, Parakeet is not. */
+    private const val OPEN_PRELOAD_BYTES = 400_000_000L
     // Silence trimming (issue #232): cache file for the trimmed upload, plus the gap thresholds — a silence
     // gap longer than TRIM_MAX_SILENCE_MS is collapsed down to TRIM_KEEP_SILENCE_MS (a short pad on each
     // side of the cut); shorter, natural pauses are left untouched.
@@ -2300,6 +2303,10 @@ object DictateController {
         fallbackAccount: ProviderAccount? = null,
         // The provider [fallbackAccount] takes over from, and what it said.
         refusedBy: RefusedProvider? = null,
+        // The words of [audioFile] when the pieces cut off while it was still being recorded have given all
+        // of them already ([finishBackgroundCut]). Only the engine is spared: the rest of the way, with its
+        // history row, its stop and its handling of errors, is the same.
+        recognised: String? = null,
     ) {
         logLatency(latencyTrace, "transcribeEntered")
         val account = fallbackAccount ?: if (forceLocal) localTranscriptionAccount() else transcriptionAccount()
@@ -2573,7 +2580,9 @@ object DictateController {
                     reasoningEffort = transcriptionReasoningWire(account, preset, model, chatAudio),
                 )
                 val providerStartedNanos = SystemClock.elapsedRealtimeNanos()
-                val result = if (preset.transcriptionApi == TranscriptionApi.LOCAL_ONDEVICE) {
+                val result = if (recognised != null) {
+                    TranscriptionResult(recognised)
+                } else if (preset.transcriptionApi == TranscriptionApi.LOCAL_ONDEVICE) {
                     // On-device (issue #104): no HTTP client, no key; transcribe locally via sherpa-onnx.
                     // Tell the recognizer cache how long it may stay resident once idle (RAM unload).
                     LocalTranscriptionProvider.setIdleUnloadMillis(
@@ -3736,7 +3745,8 @@ object DictateController {
                 // What had not landed yet leaves a gap. Its audio used to be deleted here, so a stop during a
                 // hanging upload lost the very part it was waiting for; now it stays for the recording the end
                 // keeps, as the stop of a single-shot dictation keeps its recording (#437).
-                if (segmentInFlightCount > 0) {
+                // An ordinary dictation has nothing in the field yet, so a stop always gives all of it up.
+                if (segmentInFlightCount > 0 || backgroundAccount != null) {
                     segmentIncomplete = true
                     segmentAbandoned = true
                 }
@@ -3820,6 +3830,7 @@ object DictateController {
      */
     private suspend fun finalizeSegmentedEnd(appContext: Context) {
         val ordinary = backgroundAccount != null
+        if (ordinary && finishBackgroundCut(appContext)) return
         val account = backgroundAccount ?: transcriptionAccount()
         val preset = presetFor(account)
         val model = transcriptionModelFor(appContext, account, preset)
@@ -3895,12 +3906,83 @@ object DictateController {
             source = source,
             forceAudio = incomplete,
         )
-        finalizeAndCommit(
-            appContext, assembled, recordedSeconds, live = false,
-            alreadyFormatted = false, finalizeViaComposing = !ordinary, capture = capture, handedOver = handedOver,
-            endNotice = endNotice,
+        try {
+            finalizeAndCommit(
+                appContext, assembled, recordedSeconds, live = false,
+                alreadyFormatted = false, finalizeViaComposing = !ordinary, capture = capture, handedOver = handedOver,
+                endNotice = endNotice,
+            )
+        } catch (e: DictateApiException) {
+            // A spoken command word that could not be sent (#139). Nobody above catches it: it used to take
+            // the whole keyboard down with it.
+            val stage = stageOf(_state.value)
+            _pendingPrompts.value = emptyList()
+            _state.value = apiError(e, appContext, canResend = false, stage = stage)
+        } finally {
+            mergedWav?.delete() // history already copied it during finalize
+        }
+    }
+
+    /**
+     * The end of an ordinary dictation that was read piece by piece while it was still being spoken
+     * ([backgroundTap]). The pieces are only a head start: they are joined into the one recording an ordinary
+     * dictation has, and [transcribe] finishes that. With every word already read it only skips the engine;
+     * with a piece missing it reads the whole recording again rather than leaving a gap in the text; after a
+     * stop nothing is written and the recording is kept, as for any other dictation (#437).
+     *
+     * False when the pieces could not be joined: then the caller ends it with the text there is.
+     */
+    private suspend fun finishBackgroundCut(appContext: Context): Boolean {
+        val generation = segmentGeneration
+        val account = backgroundAccount ?: return false
+        val files = segmentAudioFiles.toSortedMap().values.toList()
+        val merged = File(appContext.cacheDir, "dictate_seg_merged_${SystemClock.elapsedRealtimeNanos()}.wav")
+        val joined = try {
+            withContext(Dispatchers.IO) { AudioConcat.concat(files, merged) }
+        } catch (c: CancellationException) {
+            merged.delete()
+            throw c
+        }
+        if (generation != segmentGeneration) {
+            // A stop or a discard came in the meantime and ends this dictation itself.
+            merged.delete()
+            return true
+        }
+        if (!joined) {
+            if (!segmentAbandoned) return false
+            // Stopped, and nothing to keep it in: at least nothing is written either.
+            files.forEach { it.delete() }
+            resetSegmentedState()
+            realtimeTranscript.setLength(0)
+            _state.value = UiState.Idle
+            return true
+        }
+        val preset = presetFor(account)
+        val model = transcriptionModelFor(appContext, account, preset)
+        val heard = realtimeTranscript.toString().trim()
+        val incomplete = segmentIncomplete
+        val abandoned = segmentAbandoned
+        val recordedSeconds = segmentRecordedSeconds
+        resetSegmentedState()
+        realtimeTranscript.setLength(0)
+        realtimeContext = null
+        files.forEach { it.delete() }
+        if (abandoned) {
+            keepUnansweredLongform(
+                appContext, merged, recordedSeconds,
+                HistoryEngine(account.providerId, account.displayName.ifBlank { preset.displayName }, model),
+                prefs.dictate.activeInputLanguage.get().takeIf { it != DictateLanguages.DETECT } ?: "",
+                DictateHistorySource.KEYBOARD, abandoned = true, failureKind = DictateApiException.Kind.UNKNOWN,
+            )
+            return true
+        }
+        val now = transcriptionAccount()
+        val sameEngine = now.providerId == account.providerId && transcriptionModelFor(appContext, now, presetFor(now)) == model
+        transcribe(
+            appContext, merged, recordedSeconds, gate = false,
+            recognised = heard.takeIf { !incomplete && sameEngine },
         )
-        mergedWav?.delete() // history already copied it during finalize
+        return true
     }
 
     /**
@@ -4615,9 +4697,17 @@ object DictateController {
             cancelRecording()
             return
         }
-        if (segmentedActive) {
+        if (segmentedActive && backgroundAccount == null) {
             stopSegmentedAndFinalize(context)
             return
+        }
+        // An ordinary dictation of which pieces were already being read (see [backgroundTap]) is an ordinary
+        // recording all the same: it is put aside whole, and nothing is written into a field nobody looks at.
+        val hadCuts = segmentedActive
+        if (hadCuts) {
+            segmentJobs.toList().forEach { it.cancel() }
+            segmentJobs.clear()
+            resetSegmentedState()
         }
         recorder = null
         _livePromptActive.value = false
@@ -4634,7 +4724,8 @@ object DictateController {
         unregisterScreenOffReceiver()
         val seconds = recordedSecondsOf(current)
         val wasLive = livePromptArmed
-        val audioFile = activeRecorder.stop()
+        val lastFile = activeRecorder.stop()
+        val audioFile = if (hadCuts) joinCuts(context, activeRecorder.cutFiles, lastFile) else lastFile
         cleanupAudioRouting()
         livePromptArmed = false
         _pendingPrompts.value = emptyList()
@@ -4707,6 +4798,16 @@ object DictateController {
             prefs.dictate.interruptedAudioLive.set(wasLive)
             prefs.dictate.interruptedAudioPending.set(true)
         }
+    }
+
+    /** The whole recording again from the pieces cut off it and what came after the last cut. */
+    private fun joinCuts(context: Context, cuts: List<File>, last: File?): File? {
+        val pieces = cuts + listOfNotNull(last)
+        if (cuts.isEmpty()) return last
+        val whole = File(context.applicationContext.cacheDir, MERGED_AUDIO_NAME)
+        if (!AudioConcat.concat(pieces, whole)) return last
+        pieces.forEach { it.delete() }
+        return whole
     }
 
     /**
@@ -5526,7 +5627,9 @@ object DictateController {
         releaseKeyboardStandby()
         val app = context.applicationContext
         val state = app.keyboardManager().value.activeState
-        if (state.isIncognitoMode || state.keyVariation == KeyVariation.PASSWORD ||
+        // Not held back by incognito, which is about what is kept: nothing is heard or kept here, and Raya's
+        // own fields are always incognito.
+        if (state.keyVariation == KeyVariation.PASSWORD ||
             app.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
                 android.content.pm.PackageManager.PERMISSION_GRANTED
         ) return
@@ -5538,8 +5641,11 @@ object DictateController {
             if (prefs.dictate.skipSilentRecordings.get() || prefs.dictate.trimSilentGaps.get()) {
                 launch { runCatching { SpeechGate.prewarm(app) } }
             }
-            if (transcriptionAccount().providerId == ProviderRegistry.LOCAL.id &&
-                LocalTranscriptionProvider.residentModels.value.isEmpty()
+            val account = transcriptionAccount()
+            if (account.providerId == ProviderRegistry.LOCAL.id &&
+                LocalTranscriptionProvider.residentModels.value.isEmpty() &&
+                // A keyboard is opened far more often than it is spoken to: a big model waits for the mic (#449).
+                (LocalModelCatalog.byId(LocalModelManager.inUse(app, account))?.totalBytes ?: Long.MAX_VALUE) <= OPEN_PRELOAD_BYTES
             ) preloadLocalModel(app)
         }
     }

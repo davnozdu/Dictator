@@ -1,21 +1,35 @@
 package dev.patrickgold.florisboard.dictate
 
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.widget.Toast
 import dev.patrickgold.florisboard.FlorisImeService
+import dev.patrickgold.florisboard.editorInstance
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
+/** The way to Raya, the voice assistant of the same owner, and back. */
 internal object Raya {
     private const val APP = "com.davnozdu.openvision"
     private const val RELEASE = "https://github.com/davnozdu/raya/releases/tag/apk"
     private val certificate = "576be2d698f6832999fd17a2064aaaaa337461a05f22669855a8f676417f8738"
         .chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
+    private val _here = MutableStateFlow(false)
+    /** Whether she is on this phone, as [look] saw it last. */
+    val here: StateFlow<Boolean> = _here
+
+    @Volatile private var answer: RayaAnswer? = null
+
+    // The window of an earlier question is cleared away: Android would only bring it to the front, old text and all.
     private fun target() = Intent(Intent.ACTION_SEND).setClassName(APP, "$APP.AskRayaActivity")
-        .setType("text/plain").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        .setType("text/plain").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
 
     fun available(context: Context): Boolean = runCatching {
         val pm = context.packageManager
@@ -24,23 +38,101 @@ internal object Raya {
             pm.resolveActivity(target(), 0)?.activityInfo?.exported == true
     }.getOrDefault(false)
 
+    /** Asks the system anew; not for the main thread, so that no frame of the keyboard waits for it. */
+    fun look(context: Context) {
+        _here.value = available(context)
+    }
+
     fun download(context: Context) {
         runCatching {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(RELEASE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }.onFailure { Toast.makeText(context, RELEASE, Toast.LENGTH_LONG).show() }
     }
 
-    fun ask(context: Context, selected: Boolean) {
+    /** The window for a question. [listen]: it hears the question at once. */
+    fun ask(context: Context, selected: Boolean, listen: Boolean = false) {
         if (!available(context)) {
             FlorisImeService.launchSettings("settings/dictate")
             return
         }
-        val text = if (selected) FlorisImeService.currentInputConnection()?.getSelectedText(0)?.toString().orEmpty() else ""
+        val text = if (selected) selection() else ""
         if (text.length > 24000 || text.contains("dictator://clipboard/")) {
             Toast.makeText(context, "Выберите более короткий текст без ссылок подключения", Toast.LENGTH_LONG).show()
             return
         }
-        runCatching { context.startActivity(target().putExtra(Intent.EXTRA_TEXT, text)) }
+        open(context, target().putExtra(Intent.EXTRA_TEXT, text).putExtra("$APP.LISTEN", listen).putExtra("$APP.REPLY", wayBack(context)))
+    }
+
+    /** The voice assistant herself, or, with text selected, a spoken question about it. */
+    fun talk(context: Context, selected: Boolean) {
+        if (selected && selection().isNotBlank()) {
+            ask(context, selected = true, listen = true)
+            return
+        }
+        if (!available(context)) {
+            FlorisImeService.launchSettings("settings/dictate")
+            return
+        }
+        open(
+            context,
+            Intent(Intent.ACTION_VOICE_COMMAND).setClassName(APP, "$APP.HeadsetAssistActivity")
+                .putExtra("$APP.KEYBOARD", true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION),
+        )
+    }
+
+    private fun selection() = FlorisImeService.currentInputConnection()?.getSelectedText(0)?.toString().orEmpty()
+
+    private fun open(context: Context, intent: Intent) {
+        runCatching { context.startActivity(intent) }
             .onFailure { Toast.makeText(context, "Не удалось открыть Раю", Toast.LENGTH_SHORT).show() }
+    }
+
+    /**
+     * What she sends her answer back with when «Вставить в чат» is tapped. Only she gets it, it works once, and
+     * it leads to a receiver no other app can reach. The app that is asked from travels inside it.
+     */
+    private fun wayBack(context: Context): PendingIntent = PendingIntent.getBroadcast(
+        context, 0,
+        Intent(context, RayaAnswerReceiver::class.java)
+            .putExtra(RayaAnswerReceiver.FROM, context.editorInstance().value.activeEditorPackage()),
+        PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_UPDATE_CURRENT or
+            (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0),
+    )
+
+    fun answered(text: String, from: String?) {
+        answer = RayaAnswer(text, from, SystemClock.elapsedRealtime())
+        FlorisImeService.insertRayaAnswer()
+    }
+
+    /** The answer that waits for a field of [app], once; null while there is none. */
+    fun takeAnswer(app: String?): String? {
+        val waiting = answer ?: return null
+        val now = SystemClock.elapsedRealtime()
+        if (waiting.late(now)) answer = null
+        if (!waiting.fits(app, now)) return null
+        answer = null
+        return waiting.text
+    }
+}
+
+/** An answer on its way back into the app it was asked from. */
+internal class RayaAnswer(val text: String, private val from: String?, private val at: Long) {
+    fun late(now: Long) = now - at > WAIT_MS
+    fun fits(app: String?, now: Long) = text.isNotEmpty() && app != null && app == from && !late(now)
+
+    companion object {
+        /** So long it waits for the field to be touched again; after that it would come as a surprise. */
+        const val WAIT_MS = 120_000L
+    }
+}
+
+class RayaAnswerReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        Raya.answered(intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty(), intent.getStringExtra(FROM))
+    }
+
+    internal companion object {
+        const val FROM = "from"
     }
 }

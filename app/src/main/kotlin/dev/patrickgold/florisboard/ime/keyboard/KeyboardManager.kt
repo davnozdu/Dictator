@@ -1558,8 +1558,10 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
      */
     private suspend fun handleToggleIncognitoMode() {
         if (editorInstance.activeEditorPackage() == "com.davnozdu.openvision") return
-        prefs.suggestion.forceIncognitoModeFromDynamic.set(!prefs.suggestion.forceIncognitoModeFromDynamic.get())
+        // What is seen decides, not the setting behind it: a field may be incognito by itself, and flipping
+        // the setting there switched it on for every other app while the key said "off".
         val newState = !activeState.isIncognitoMode
+        prefs.suggestion.forceIncognitoModeFromDynamic.set(newState)
         activeState.isIncognitoMode = newState
         lastToastReference.get()?.cancel()
         lastToastReference = WeakReference(

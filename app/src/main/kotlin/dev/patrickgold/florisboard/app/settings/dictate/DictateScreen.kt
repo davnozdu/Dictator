@@ -175,8 +175,8 @@ fun DictateScreen() = FlorisScreen {
             SwitchPreference(
                 prefs.dictate.rayaEnabled,
                 icon = Icons.Default.TouchApp,
-                title = "Спросить Раю",
-                summary = "Кнопка на клавиатуре для перевода, краткого пересказа и вопросов",
+                title = "Голосовой помощник «Рая»",
+                summary = "Зелёная кнопка со звездой на другом конце панели от микрофона. Нажатие: разговор с Раей, а если выделен текст, вопрос о нём голосом. Удержание: окно для вопроса, перевода и пересказа",
             )
             SwitchPreference(
                 prefs.suggestion.forceIncognitoModeFromDynamic,
@@ -187,7 +187,12 @@ fun DictateScreen() = FlorisScreen {
             val raya by prefs.dictate.rayaEnabled.collectAsState()
             val rayaContext = LocalContext.current
             var offerRaya by remember { mutableStateOf(false) }
-            LaunchedEffect(raya) { offerRaya = raya && !Raya.available(rayaContext) }
+            // Offered to whoever switches it on, not to everybody who opens this screen.
+            var rayaBefore by remember { mutableStateOf(raya) }
+            LaunchedEffect(raya) {
+                offerRaya = raya && !rayaBefore && !Raya.available(rayaContext)
+                rayaBefore = raya
+            }
             if (offerRaya) AlertDialog(
                 onDismissRequest = { offerRaya = false },
                 title = { Text("Скачать Раю?") },

@@ -63,6 +63,7 @@ import dev.patrickgold.florisboard.ime.landscapeinput.showsFullscreenInput
 import dev.patrickgold.florisboard.ime.lifecycle.LifecycleInputMethodService
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiData
 import dev.patrickgold.florisboard.ime.nlp.NlpInlineAutofill
+import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.ime.theme.WallpaperChangeReceiver
 import dev.patrickgold.florisboard.ime.window.ImeFormFactor
 import dev.patrickgold.florisboard.ime.window.ImeRootView
@@ -106,6 +107,11 @@ class FlorisImeService : LifecycleInputMethodService() {
 
         fun currentInputConnection(): InputConnection? {
             return FlorisImeServiceReference.get()?.currentInputConnection
+        }
+
+        /** An answer of Raya has come; it is written if the field it was asked from is open already. */
+        fun insertRayaAnswer() {
+            FlorisImeServiceReference.get()?.takeIf { it.isInputViewShown }?.takeRayaAnswer()
         }
 
         fun inputFeedbackController(): InputFeedbackController? {
@@ -281,6 +287,8 @@ class FlorisImeService : LifecycleInputMethodService() {
         dev.patrickgold.florisboard.dictate.InstantRecordingArm.arm(this)
         systemLocalesFlow.value = resources.configuration.locales
 
+        lifecycleScope.launch(Dispatchers.IO) { dev.patrickgold.florisboard.dictate.Raya.look(this@FlorisImeService) }
+
         // For the emoji panel, which has to be there at once when it is asked for. Not in the way of the
         // keyboard itself coming up, hence the wait.
         lifecycleScope.launch(Dispatchers.Default) {
@@ -414,6 +422,8 @@ class FlorisImeService : LifecycleInputMethodService() {
             editorInstance.handleStartInputView(editorInfo, isRestart = restarting)
         }
 
+        takeRayaAnswer()
+
         // Typed snippet triggers (issue #283) are plain local text and must work without rewording ever
         // being switched on — so they get their own refresh here rather than riding on the prompt strip's.
         dev.patrickgold.florisboard.dictate.snippet.SnippetTriggers.refresh(this)
@@ -473,6 +483,17 @@ class FlorisImeService : LifecycleInputMethodService() {
         // The keyboard's own resources, which follow the subtype's language where the user asked for that:
         // the switch-off notice is written here, and the Smartbar around it speaks that language.
         dev.patrickgold.florisboard.dictate.DictateController.maybePromptForReview(resourcesContext)
+    }
+
+    private fun takeRayaAnswer() {
+        val editor = editorInstance
+        if (activeState.keyVariation == KeyVariation.PASSWORD) return
+        val text = dev.patrickgold.florisboard.dictate.Raya.takeAnswer(editor.activeEditorPackage()) ?: return
+        // After the field has told the keyboard what is in it.
+        lifecycleScope.launch {
+            delay(100)
+            editor.commitText(text)
+        }
     }
 
     override fun onEvaluateInputViewShown(): Boolean {
@@ -540,6 +561,7 @@ class FlorisImeService : LifecycleInputMethodService() {
             clipboardManager().value.imeVisible = true
             clipboardManager().value.sharing.setVisible(true)
             DictateController.prepareKeyboard(this)
+            lifecycleScope.launch(Dispatchers.IO) { dev.patrickgold.florisboard.dictate.Raya.look(this@FlorisImeService) }
         } else {
             flogWarning(LogTopic.IMS_EVENTS) { "Ignoring (is already shown)" }
         }

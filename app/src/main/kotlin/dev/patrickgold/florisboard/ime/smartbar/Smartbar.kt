@@ -27,6 +27,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
@@ -34,7 +35,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
@@ -71,6 +71,7 @@ import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.ime.nlp.NlpInlineAutofill
 import dev.patrickgold.florisboard.dictate.DictateController
 import dev.patrickgold.florisboard.dictate.DictatePromptsLayout
+import dev.patrickgold.florisboard.dictate.Raya
 import dev.patrickgold.florisboard.dictate.ui.DictateHoldTargets
 import dev.patrickgold.florisboard.dictate.ui.DictatePromptRow
 import dev.patrickgold.florisboard.dictate.ui.DictatePromptStrip
@@ -81,6 +82,7 @@ import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickActionsRow
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.keyData
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.ToggleOverflowPanelAction
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
+import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.nlpManager
@@ -493,68 +495,64 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
             .onGloballyPositioned { DictateHoldTargets.barBounds = it.boundsInWindow() },
     ) {
         val rayaEnabled by prefs.dictate.rayaEnabled.collectAsState()
-        if (rayaEnabled && !isDictating && !shouldShowInlineSuggestionsUi &&
+        val rayaHere by Raya.here.collectAsState()
+        val showRaya = rayaEnabled && rayaHere && !isDictating && !shouldShowInlineSuggestionsUi &&
             !keyboardManager.activeState.isIncognitoMode &&
-            keyboardManager.activeState.keyVariation != dev.patrickgold.florisboard.ime.text.key.KeyVariation.PASSWORD
-        ) {
-            SnyggIconButton(
-                elementName = FlorisImeUi.SmartbarSharedActionsToggle.elementName,
-                modifier = Modifier.width(52.dp).height(FlorisImeSizing.smartbarHeight)
-                    .semantics { contentDescription = "Спросить Раю" },
-                onClick = { dev.patrickgold.florisboard.dictate.Raya.ask(context, hasDictateSelection) },
-            ) {
-                org.florisboard.lib.snygg.ui.SnyggText(
-                    elementName = FlorisImeUi.SmartbarCandidateClipText.elementName, text = "Рая",
-                )
-            }
-        }
-        when (smartbarLayout) {
-            SmartbarLayout.SUGGESTIONS_ONLY -> {
-                if (isDictating) {
-                    DictationRow()
-                } else if (showDictatePromptStrip) {
-                    DictatePromptStrip(dictatePrompts, modifier = Modifier.fillMaxSize())
-                } else if (shouldShowInlineSuggestionsUi) {
-                    InlineSuggestionsUi(inlineSuggestions)
-                } else {
-                    CandidatesRow()
+            keyboardManager.activeState.keyVariation != KeyVariation.PASSWORD
+        // Always at the end the mic is not at, with the whole row between the two. "Actions only" begins with
+        // the mic whichever way the row is turned.
+        val rayaFirst = smartbarLayout != SmartbarLayout.ACTIONS_ONLY && !flipToggles
+        if (showRaya && rayaFirst) RayaButton(first = true, aboutSelection = hasDictateSelection)
+        Row(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            when (smartbarLayout) {
+                SmartbarLayout.SUGGESTIONS_ONLY -> {
+                    if (isDictating) {
+                        DictationRow()
+                    } else if (showDictatePromptStrip) {
+                        DictatePromptStrip(dictatePrompts, modifier = Modifier.fillMaxSize())
+                    } else if (shouldShowInlineSuggestionsUi) {
+                        InlineSuggestionsUi(inlineSuggestions)
+                    } else {
+                        CandidatesRow()
+                    }
                 }
-            }
 
-            SmartbarLayout.ACTIONS_ONLY -> {
-                if (isDictating) {
-                    DictationRow()
-                } else if (shouldShowInlineSuggestionsUi) {
-                    InlineSuggestionsUi(inlineSuggestions)
-                } else {
-                    QuickActionsRow(FlorisImeUi.SmartbarSharedActionsRow.elementName)
+                SmartbarLayout.ACTIONS_ONLY -> {
+                    if (isDictating) {
+                        DictationRow()
+                    } else if (shouldShowInlineSuggestionsUi) {
+                        InlineSuggestionsUi(inlineSuggestions)
+                    } else {
+                        QuickActionsRow(FlorisImeUi.SmartbarSharedActionsRow.elementName)
+                    }
                 }
-            }
 
-            SmartbarLayout.SUGGESTIONS_ACTIONS_SHARED -> {
-                if (!flipToggles) {
-                    SharedActionsToggle()
-                    CenterContent()
-                    StickyAction()
-                } else {
-                    StickyAction()
-                    CenterContent()
-                    SharedActionsToggle()
+                SmartbarLayout.SUGGESTIONS_ACTIONS_SHARED -> {
+                    if (!flipToggles) {
+                        SharedActionsToggle()
+                        CenterContent()
+                        StickyAction()
+                    } else {
+                        StickyAction()
+                        CenterContent()
+                        SharedActionsToggle()
+                    }
                 }
-            }
 
-            SmartbarLayout.SUGGESTIONS_ACTIONS_EXTENDED -> {
-                if (!flipToggles) {
-                    ExtendedActionsToggle()
-                    CenterContent()
-                    StickyAction()
-                } else {
-                    StickyAction()
-                    CenterContent()
-                    ExtendedActionsToggle()
+                SmartbarLayout.SUGGESTIONS_ACTIONS_EXTENDED -> {
+                    if (!flipToggles) {
+                        ExtendedActionsToggle()
+                        CenterContent()
+                        StickyAction()
+                    } else {
+                        StickyAction()
+                        CenterContent()
+                        ExtendedActionsToggle()
+                    }
                 }
             }
         }
+        if (showRaya && !rayaFirst) RayaButton(first = false, aboutSelection = hasDictateSelection)
     }
 }
 
