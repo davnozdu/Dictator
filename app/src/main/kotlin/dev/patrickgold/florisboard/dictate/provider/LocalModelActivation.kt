@@ -64,6 +64,23 @@ object LocalModelActivation {
     }
 
     /**
+     * The same, but for a phrase in [language]: a model that does not know it (GigaAM hears Czech as Russian) gives way
+     * to one on the disk that does, the better one first. Without such a model, or with an unknown language, the pick stays.
+     */
+    fun modelInUse(account: ProviderAccount, language: String?, isModelInstalled: (String) -> Boolean): String {
+        val picked = modelInUse(account, isModelInstalled)
+        if (speaks(picked, language)) return picked
+        val better = LocalModelCatalog.forSetup(language.orEmpty()).picks + LocalModelCatalog.batchOnly
+        return better.firstOrNull { !it.isStreaming && speaks(it.id, language) && isModelInstalled(it.id) }?.id ?: picked
+    }
+
+    /** Whether the model knows [language]; true where that cannot be told. */
+    fun speaks(modelId: String, language: String?): Boolean {
+        val code = language?.lowercase()?.substringBefore('-')?.substringBefore('_')?.ifBlank { null } ?: return true
+        return LocalModelCatalog.byId(modelId)?.languages?.takeIf { it.isNotEmpty() }?.let { code in it } ?: true
+    }
+
+    /**
      * What changes now that [modelId] has been downloaded, or null when everything stays as it is.
      * [isModelInstalled] answers for the models that were there before it.
      *

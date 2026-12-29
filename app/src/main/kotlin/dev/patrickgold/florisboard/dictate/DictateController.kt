@@ -72,6 +72,7 @@ import dev.patrickgold.florisboard.dictate.field.dropSeamFullStop
 import dev.patrickgold.florisboard.dictate.field.seamCaseOf
 import dev.patrickgold.florisboard.dictate.provider.ChatRequest
 import dev.patrickgold.florisboard.dictate.provider.DictateApiException
+import dev.patrickgold.florisboard.dictate.provider.LocalModelActivation
 import dev.patrickgold.florisboard.dictate.provider.LocalModelCatalog
 import dev.patrickgold.florisboard.dictate.provider.LocalModelManager
 import dev.patrickgold.florisboard.dictate.provider.LocalRealtimeSession
@@ -109,6 +110,7 @@ import dev.patrickgold.florisboard.dictate.snippet.SnippetTriggers
 import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.lib.util.AppVersionUtils
+import dev.patrickgold.florisboard.subtypeManager
 import org.florisboard.lib.kotlin.curlyFormat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -1947,6 +1949,7 @@ object DictateController {
         if (rewordingWillFollow()) warmUpRewordingServer()
         // The same head start for the on-device engine (#449): its model loads while the user speaks.
         preloadLocalModel(appContext)
+        warnOfUnknownLanguage(appContext)
         startJob = scope.launch {
             try {
                 // Correct any stale active language (e.g. leftover "detect" after auto-detect was
@@ -1969,7 +1972,7 @@ object DictateController {
                         useSmartTurn = prefs.dictate.smartTurnEnabled.get() &&
                             SmartTurnModel.isModelAvailable(appContext),
                         continuousCuts = account.providerId == ProviderRegistry.LOCAL.id &&
-                            LocalModelManager.inUse(appContext, account) == LocalModelCatalog.GIGAAM_DEV_RU_EN.id,
+                            LocalModelManager.inUse(appContext, account, spokenLanguage(appContext)) == LocalModelCatalog.GIGAAM_DEV_RU_EN.id,
                     ) { cutAt ->
                         scope.launch {
                             if (generation == segmentGeneration) {
@@ -3540,7 +3543,7 @@ object DictateController {
         ) return null
         val account = transcriptionAccount()
         if (account.providerId != ProviderRegistry.LOCAL.id || account.transcriptionViaChat ||
-            LocalModelManager.inUse(context, account) != LocalModelCatalog.GIGAAM_DEV_RU_EN.id
+            LocalModelManager.inUse(context, account, spokenLanguage(context)) != LocalModelCatalog.GIGAAM_DEV_RU_EN.id
         ) return null
         return BatchSpeechTap { at ->
             scope.launch {
@@ -5645,7 +5648,7 @@ object DictateController {
             if (account.providerId == ProviderRegistry.LOCAL.id &&
                 LocalTranscriptionProvider.residentModels.value.isEmpty() &&
                 // A keyboard is opened far more often than it is spoken to: a big model waits for the mic (#449).
-                (LocalModelCatalog.byId(LocalModelManager.inUse(app, account))?.totalBytes ?: Long.MAX_VALUE) <= OPEN_PRELOAD_BYTES
+                (LocalModelCatalog.byId(LocalModelManager.inUse(app, account, spokenLanguage(app)))?.totalBytes ?: Long.MAX_VALUE) <= OPEN_PRELOAD_BYTES
             ) preloadLocalModel(app)
         }
     }
@@ -5871,9 +5874,32 @@ object DictateController {
     private fun localTranscriptionAccount(): ProviderAccount =
         prefs.dictate.providerAccounts.get().getOrEmpty(ProviderRegistry.LOCAL.id)
 
+    /** What is probably spoken now: the language picked for the dictation, or while it is to be detected that of the keyboard. */
+    private fun spokenLanguage(context: Context): String? = prefs.dictate.activeInputLanguage.get()
+        .takeIf { it != DictateLanguages.DETECT }
+        ?: runCatching { context.subtypeManager().value.activeSubtype.primaryLocale.language }.getOrNull()
+
+    /** The language no model on this phone knows, already told of; so that it is said once and not at every dictation. */
+    private var toldOfLanguage: String? = null
+
+    /** Says so when a Czech dictation is about to be heard by a model that takes it for Russian. */
+    private fun warnOfUnknownLanguage(context: Context) {
+        val account = transcriptionAccount()
+        if (presetFor(account).transcriptionApi != TranscriptionApi.LOCAL_ONDEVICE) return
+        val language = spokenLanguage(context) ?: return
+        val model = LocalModelManager.inUse(context, account, language)
+        if (language == toldOfLanguage || !LocalModelManager.isInstalled(context, model) || LocalModelActivation.speaks(model, language)) return
+        toldOfLanguage = language
+        val better = LocalModelCatalog.forSetup(language).picks.first()
+        val name = Locale.forLanguageTag(language).getDisplayLanguage(Locale.forLanguageTag("ru"))
+        val message = "Модель диктовки не знает этот язык ($name). Скачайте ${better.displayName} " +
+            "(${better.totalBytes / 1_000_000} МБ) в настройках диктовки, и она включится сама."
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+    }
+
     /**
-     * The transcription model to run for [account], which on the phone itself is one of two picks:
-     * [LocalModelManager.inUse].
+     * The transcription model to run for [account], which on the phone itself also depends on
+     * the language that is spoken: [LocalModelManager.inUse].
      */
     private fun transcriptionModelFor(
         context: Context,
@@ -5881,7 +5907,7 @@ object DictateController {
         preset: ProviderPreset,
         fallback: String = "",
     ): String = if (preset.transcriptionApi == TranscriptionApi.LOCAL_ONDEVICE) {
-        LocalModelManager.inUse(context, account)
+        LocalModelManager.inUse(context, account, spokenLanguage(context))
     } else {
         account.transcriptionModel.takeIf { it.isNotBlank() } ?: preset.defaultTranscriptionModel ?: fallback
     }

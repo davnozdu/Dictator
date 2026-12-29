@@ -48,6 +48,10 @@ object LocalModelManager {
     fun inUse(context: Context, account: ProviderAccount): String =
         LocalModelActivation.modelInUse(account) { isInstalled(context, it) }
 
+    /** The same for a phrase in [language], which the model that was picked may not know. */
+    fun inUse(context: Context, account: ProviderAccount, language: String?): String =
+        LocalModelActivation.modelInUse(account, language) { isInstalled(context, it) }
+
     /** Ids of all catalog models currently installed on disk. */
     fun installedIds(context: Context): List<String> =
         LocalModelCatalog.all.map { it.id }.filter { isInstalled(context, it) }
