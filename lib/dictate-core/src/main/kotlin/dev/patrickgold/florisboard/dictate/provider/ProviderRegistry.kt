@@ -942,7 +942,14 @@ object ProviderRegistry {
         OLLAMA, LOCAL,
     )
 
-    fun byId(id: String): ProviderPreset? = presets.firstOrNull { it.id == id }
+    // OAuth has its own settings row. Never offer the generic API-key editor or audio routes.
+    val CHATGPT_PLAN = ProviderPreset(
+        id = PlanResponses.ID, displayName = "ChatGPT · Subscription", baseUrl = PlanResponses.RESOURCE + "/",
+        capabilities = ProviderCapabilities(chat = true, transcription = false), supportsDynamicModels = true,
+    )
+
+    fun byId(id: String): ProviderPreset? =
+        if (id == PlanResponses.ID) CHATGPT_PLAN else presets.firstOrNull { it.id == id }
 
     /**
      * The data-residency region [customBaseUrl] selects on [preset] (issue #403).

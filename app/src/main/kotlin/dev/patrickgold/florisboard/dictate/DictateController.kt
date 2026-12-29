@@ -5594,7 +5594,9 @@ object DictateController {
             null -> Unit
         }
         val model = chatModelFor(account, preset)
-        val client = OpenAiCompatibleClient.from(
+        val client = if (preset.id == ProviderRegistry.CHATGPT_PLAN.id) {
+            dev.patrickgold.florisboard.dictate.provider.ChatGptPlan
+        } else OpenAiCompatibleClient.from(
             preset, apiKey,
             baseUrlOverride = baseUrlOverrideFor(account),
             proxy = prefs.dictate.dictateProxyConfig(),

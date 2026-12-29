@@ -1,0 +1,25 @@
+<resources>
+    <string name="dictator_plan_title">ChatGPT subscription</string>
+    <string name="dictator_plan_hint">Edit and translate text with your plan</string>
+    <string name="dictator_plan_info">Text edits use your ChatGPT plan limits. Voice recognition stays with your speech provider.</string>
+    <string name="dictator_plan_login">Continue with ChatGPT</string>
+    <string name="dictator_plan_logout">Sign out</string>
+    <string name="dictator_plan_model">Model</string>
+    <string name="dictator_plan_effort">Reasoning effort</string>
+    <string name="dictator_plan_auto">Model default</string>
+    <string name="dictator_plan_none">Off</string>
+    <string name="dictator_plan_minimal">Minimal</string>
+    <string name="dictator_plan_low">Low</string>
+    <string name="dictator_plan_medium">Medium</string>
+    <string name="dictator_plan_high">High</string>
+    <string name="dictator_plan_xhigh">Extra high</string>
+    <string name="dictator_plan_usage">Manage usage</string>
+    <string name="dictator_plan_apply">Use for editing</string>
+    <string name="dictator_plan_welcome">Your ChatGPT plan is connected. You can manage usage in ChatGPT settings.</string>
+    <string name="dictator_plan_retry">Could not connect. Check your network and try again.</string>
+    <string name="dictator_plan_denied">Sign in again and allow use of your ChatGPT plan.</string>
+    <string name="dictator_plan_limit">ChatGPT usage limit reached.</string>
+    <string name="dictator_plan_empty">No models available for this account.</string>
+    <string name="dictator_plan_reload">Refresh models</string>
+    <string name="dictator_plan_revoke">Signed out locally. Check connected apps in ChatGPT settings to revoke access.</string>
+</resources>

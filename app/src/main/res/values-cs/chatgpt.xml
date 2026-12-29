@@ -1,0 +1,25 @@
+<resources>
+    <string name="dictator_plan_title">Předplatné ChatGPT</string>
+    <string name="dictator_plan_hint">Úpravy a překlady textu v rámci předplatného</string>
+    <string name="dictator_plan_info">Úprava textu využívá limity předplatného ChatGPT. Rozpoznávání řeči zůstává u zvoleného poskytovatele.</string>
+    <string name="dictator_plan_login">Pokračovat s ChatGPT</string>
+    <string name="dictator_plan_logout">Odhlásit se</string>
+    <string name="dictator_plan_model">Model</string>
+    <string name="dictator_plan_effort">Úroveň uvažování</string>
+    <string name="dictator_plan_auto">Výchozí</string>
+    <string name="dictator_plan_none">Vypnuto</string>
+    <string name="dictator_plan_minimal">Minimální</string>
+    <string name="dictator_plan_low">Nízká</string>
+    <string name="dictator_plan_medium">Střední</string>
+    <string name="dictator_plan_high">Vysoká</string>
+    <string name="dictator_plan_xhigh">Velmi vysoká</string>
+    <string name="dictator_plan_usage">Správa využití</string>
+    <string name="dictator_plan_apply">Použít pro úpravy</string>
+    <string name="dictator_plan_welcome">Předplatné je připojeno. Využití lze spravovat v nastavení ChatGPT.</string>
+    <string name="dictator_plan_retry">Připojení selhalo. Zkontrolujte síť a zkuste to znovu.</string>
+    <string name="dictator_plan_denied">Přihlaste se znovu a povolte použití předplatného ChatGPT.</string>
+    <string name="dictator_plan_limit">Byl vyčerpán limit ChatGPT.</string>
+    <string name="dictator_plan_empty">Pro tento účet nejsou k dispozici žádné modely.</string>
+    <string name="dictator_plan_reload">Aktualizovat modely</string>
+    <string name="dictator_plan_revoke">Odhlášeno v telefonu. Přístup zkontrolujte v nastavení ChatGPT.</string>
+</resources>

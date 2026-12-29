@@ -311,6 +311,7 @@ enum class RewordingBlocker { NO_KEY, NO_MODEL }
  * that only lacked a model, or a provider error about a model nobody chose.
  */
 fun rewordingBlocker(account: ProviderAccount, preset: ProviderPreset, key: String): RewordingBlocker? = when {
+    account.providerId == PlanResponses.ID && account.chatModel.isBlank() -> RewordingBlocker.NO_KEY
     key.isBlank() && account.requiresCredential -> RewordingBlocker.NO_KEY
     chatModelFor(account, preset).isBlank() -> RewordingBlocker.NO_MODEL
     else -> null

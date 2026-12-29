@@ -916,7 +916,9 @@ private suspend fun rewordWith(context: Context, prompt: PromptModel, promptBody
         )
         null -> Unit
     }
-    val client = OpenAiCompatibleClient.from(
+    val client = if (preset.id == ProviderRegistry.CHATGPT_PLAN.id) {
+        dev.patrickgold.florisboard.dictate.provider.ChatGptPlan
+    } else OpenAiCompatibleClient.from(
         preset,
         apiKey,
         baseUrlOverride = if (account.isCustom || preset.allowsCustomBaseUrl) {

@@ -139,7 +139,9 @@ fun DictateScreen() = FlorisScreen {
         val transcriptionName = remember(transcriptionProviderId, accounts) {
             providerDisplayName(transcriptionProviderId, accounts)
         }
-        val rewordingName = remember(rewordingProviderId, accounts) {
+        val rewordingName = if (rewordingProviderId == ProviderRegistry.CHATGPT_PLAN.id) {
+            stringRes(R.string.dictator_plan_title)
+        } else remember(rewordingProviderId, accounts) {
             providerDisplayName(rewordingProviderId, accounts)
         }
         val rewordingSetUp = remember(rewordingProviderId, transcriptionProviderId, accounts) {

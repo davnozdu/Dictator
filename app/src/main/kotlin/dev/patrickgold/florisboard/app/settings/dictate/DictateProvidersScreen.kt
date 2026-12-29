@@ -185,6 +185,9 @@ fun DictateProvidersScreen() = FlorisScreen {
         val navController = LocalNavController.current
         val context = LocalContext.current
         val accounts by prefs.dictate.providerAccounts.collectAsState()
+        val planTitle = stringRes(R.string.dictator_plan_title)
+        val planId = ProviderRegistry.CHATGPT_PLAN.id
+        val plan = accounts[planId]
         val activeTranscriptionId by prefs.dictate.transcriptionProviderId.collectAsState()
         val activeRewordingId by prefs.dictate.rewordingProviderId.collectAsState()
         val storedFallbackId by prefs.dictate.transcriptionFallbackId.collectAsState()
@@ -264,6 +267,7 @@ fun DictateProvidersScreen() = FlorisScreen {
             // trailing info "i" on this row (same pattern as the Punctuation/Style prompt info).
             RewordingProviderPreference(
                 entries = buildList {
+                    if (plan != null && plan.chatModel.isNotBlank()) add(planId to planTitle)
                     val selected = activeRewordingId.takeIf { rewordingSetUp }.orEmpty()
                     ProviderRegistry.presets
                         .filter { it.capabilities.chat }
@@ -306,6 +310,7 @@ fun DictateProvidersScreen() = FlorisScreen {
                     null
                 }
 
+            ChatGptPreference(plan, roles(planId))
             orderedPresets.forEach { preset ->
                 val account = accounts[preset.id]
                 Preference(

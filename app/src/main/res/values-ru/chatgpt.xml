@@ -1,0 +1,25 @@
+<resources>
+    <string name="dictator_plan_title">Подписка ChatGPT</string>
+    <string name="dictator_plan_hint">Правка и перевод текста по подписке</string>
+    <string name="dictator_plan_info">Правка текста расходует лимиты вашей подписки ChatGPT. Голос распознаёт выбранный речевой движок.</string>
+    <string name="dictator_plan_login">Продолжить с ChatGPT</string>
+    <string name="dictator_plan_logout">Выйти из аккаунта</string>
+    <string name="dictator_plan_model">Модель</string>
+    <string name="dictator_plan_effort">Степень мышления</string>
+    <string name="dictator_plan_auto">По умолчанию</string>
+    <string name="dictator_plan_none">Выключено</string>
+    <string name="dictator_plan_minimal">Минимальная</string>
+    <string name="dictator_plan_low">Низкая</string>
+    <string name="dictator_plan_medium">Средняя</string>
+    <string name="dictator_plan_high">Высокая</string>
+    <string name="dictator_plan_xhigh">Очень высокая</string>
+    <string name="dictator_plan_usage">Управление лимитами</string>
+    <string name="dictator_plan_apply">Выбрать для правки</string>
+    <string name="dictator_plan_welcome">Подписка подключена. Управлять расходом лимита можно в настройках ChatGPT.</string>
+    <string name="dictator_plan_retry">Не удалось подключиться. Проверьте сеть и повторите попытку.</string>
+    <string name="dictator_plan_denied">Войдите снова и разрешите использование подписки ChatGPT.</string>
+    <string name="dictator_plan_limit">Лимит ChatGPT исчерпан.</string>
+    <string name="dictator_plan_empty">Для этого аккаунта нет доступных моделей.</string>
+    <string name="dictator_plan_reload">Обновить модели</string>
+    <string name="dictator_plan_revoke">На телефоне выполнен выход. Проверьте отзыв доступа в настройках ChatGPT.</string>
+</resources>

@@ -78,6 +78,7 @@ class FlorisApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         FlorisApplicationReference = WeakReference(this)
+        dev.patrickgold.florisboard.dictate.provider.ChatGptPlan.init(this)
         // Mutual TLS (#498): the network code asks for a client certificate by its KeyChain alias, during a
         // handshake and so off the main thread, and KeyChain needs a Context to answer.
         dev.patrickgold.florisboard.dictate.provider.ClientCertificates.resolver = { alias ->
