@@ -429,6 +429,9 @@ class FlorisImeService : LifecycleInputMethodService() {
             editorInstance.handleStartInputView(editorInfo, isRestart = restarting)
         }
 
+        // From an ordinary field into one for a password, the keyboard staying open: nobody listens there.
+        if (activeState.keyVariation == KeyVariation.PASSWORD) DictateController.releaseKeyboardStandby()
+
         takeRayaAnswer()
 
         // Typed snippet triggers (issue #283) are plain local text and must work without rewording ever

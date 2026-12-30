@@ -47,6 +47,7 @@ import dev.patrickgold.florisboard.dictate.audio.BluetoothMicRouter
 import dev.patrickgold.florisboard.dictate.audio.LiveSpeechSplitter
 import dev.patrickgold.florisboard.dictate.audio.BatchSpeechTap
 import dev.patrickgold.florisboard.dictate.audio.MicRoute
+import dev.patrickgold.florisboard.dictate.audio.MicStandby
 import dev.patrickgold.florisboard.dictate.audio.MicSwap
 import dev.patrickgold.florisboard.dictate.audio.SmartTurnModel
 import dev.patrickgold.florisboard.dictate.audio.Pcm16Resampler
@@ -128,6 +129,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -1942,6 +1946,8 @@ object DictateController {
             discardRetainedAudio()
             discardCarryOver()
         }
+        // The microphone first: what is said is kept while everything below gets ready.
+        if (!prefs.dictate.useBluetoothMic.get()) MicStandby.touch(prefs.dictate.audioInputSource.get().resolve(appContext))
         // A server that has to be woken (#189) gets the length of this dictation to do it in: the
         // transcription server whenever its own switch is on, the rewording server when a rewording
         // will follow.
@@ -2055,6 +2061,8 @@ object DictateController {
                 endRecognitionWithout("recordingFailed")
             }
         }
+        // Whatever became of this start, a microphone that was not taken does not stay open.
+        startJob?.invokeOnCompletion { MicStandby.drop() }
     }
 
     /**
@@ -5637,10 +5645,13 @@ object DictateController {
                 android.content.pm.PackageManager.PERMISSION_GRANTED
         ) return
         keyboardWarmup = scope.launch {
-            if (recorder != null || startJob?.isActive == true || _state.value !is UiState.Idle) return@launch
-            if (!prefs.dictate.useBluetoothMic.get()) launch(Dispatchers.IO) {
-                runCatching { RecordingController.prepare(prefs.dictate.audioInputSource.get().resolve(app)) }
+            // Short orders follow one another: after each it is ready once more.
+            if (prefs.dictate.micReady.get() && !prefs.dictate.useBluetoothMic.get()) launch(Dispatchers.IO) {
+                _state.map { it is UiState.Idle }.distinctUntilChanged().collectLatest { idle ->
+                    if (idle && recorder == null) runCatching { MicStandby.wait(app, prefs.dictate.audioInputSource.get().resolve(app)) }
+                }
             }
+            if (recorder != null || startJob?.isActive == true || _state.value !is UiState.Idle) return@launch
             if (prefs.dictate.skipSilentRecordings.get() || prefs.dictate.trimSilentGaps.get()) {
                 launch { runCatching { SpeechGate.prewarm(app) } }
             }

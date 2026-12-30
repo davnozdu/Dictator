@@ -25,6 +25,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** The way to Raya, the voice assistant of the same owner, and back. */
 internal object Raya {
     private const val APP = "com.davnozdu.openvision"
+    private const val QUICK_SINCE = 198L
     private const val RELEASE = "https://github.com/davnozdu/raya/releases/tag/apk"
     private val certificate = "576be2d698f6832999fd17a2064aaaaa337461a05f22669855a8f676417f8738"
         .chunked(2).map { it.toInt(16).toByte() }.toByteArray()
@@ -32,6 +33,10 @@ internal object Raya {
     private val _here = MutableStateFlow(false)
     /** Whether she is on this phone, as [look] saw it last. */
     val here: StateFlow<Boolean> = _here
+
+    /** She can open her microphone while the finger is still on the button. An older one would take that for the call itself. */
+    @Volatile private var quick = false
+    @Volatile private var touchedAt = 0L
 
     @Volatile private var answer: RayaAnswer? = null
 
@@ -57,6 +62,8 @@ internal object Raya {
     /** Asks the system anew; not for the main thread, so that no frame of the keyboard waits for it. */
     fun look(context: Context) {
         _here.value = available(context)
+        quick = Build.VERSION.SDK_INT >= 28 &&
+            runCatching { context.packageManager.getPackageInfo(APP, 0).longVersionCode >= QUICK_SINCE }.getOrDefault(false)
     }
 
     fun download(context: Context) {
@@ -106,13 +113,20 @@ internal object Raya {
         )
     }
 
-    /** Android gives her the microphone because it is the keyboard on the screen that starts her. */
-    private fun beside(context: Context, text: String): Boolean {
+    /** The finger is on the button: a tenth of a second is won for her microphone. If nothing comes of it, she closes it again. */
+    fun touch(context: Context) {
+        touchedAt = SystemClock.elapsedRealtime()
+        if (quick) beside(context, null)
+    }
+
+    /** Android gives her the microphone because it is the keyboard on the screen that starts her. [text]: null while only the finger is down. */
+    private fun beside(context: Context, text: String?): Boolean {
         if (Build.VERSION.SDK_INT < 31 ||
             context.checkSelfPermission("$APP.permission.KEYBOARD") != PackageManager.PERMISSION_GRANTED ||
             context.packageManager.checkPermission(Manifest.permission.RECORD_AUDIO, APP) != PackageManager.PERMISSION_GRANTED
         ) return false
-        val call = Intent("$APP.KEYBOARD").setClassName(APP, "$APP.AssistantService").putExtra(Intent.EXTRA_TEXT, text)
+        val call = Intent(if (text == null) "$APP.READY" else "$APP.KEYBOARD").setClassName(APP, "$APP.AssistantService")
+            .putExtra(Intent.EXTRA_TEXT, text).putExtra("$APP.TOUCHED", touchedAt)
         return runCatching { context.startForegroundService(call) != null }
             .onFailure { Log.w("Raya", "not started beside the app: $it") }
             .getOrDefault(false)

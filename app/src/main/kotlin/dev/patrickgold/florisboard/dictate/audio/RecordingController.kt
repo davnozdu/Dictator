@@ -96,8 +96,8 @@ class RecordingController(private val context: Context) {
      * means and why both are needed. The owner's job is then to re-route and [swapSource], or to end the
      * dictation; see #411.
      *
-     * [startRequestedAt] is the `elapsedRealtime` of the tap, so the first frame can be logged as the time
-     * from the tap to the first captured sample (#447).
+     * [startRequestedAt] is the `elapsedRealtime` of the tap: the recording opens with what [MicStandby] has
+     * heard since then, and the first frame is logged as the time from the tap to the first captured sample (#447).
      */
     suspend fun start(
         audioSource: Int = MediaRecorder.AudioSource.MIC,
@@ -107,13 +107,8 @@ class RecordingController(private val context: Context) {
     ) {
         if (recording) return
         synchronized(fileLock) { cuts.clear() }
-        val ready = standby.getAndSet(null)
-        val warm = ready?.takeIf {
-            it.source == audioSource && it.rec.state == AudioRecord.STATE_INITIALIZED &&
-                it.rec.recordingState == AudioRecord.RECORDSTATE_STOPPED
-        }
-        if (warm == null) ready?.release()
-        val bufferSize = warm?.buffer?.size ?: inputBufferSize()
+        val warm = MicStandby.claim(audioSource)
+        val bufferSize = inputBufferSize()
         val rec = warm?.rec ?: acquire(audioSource, bufferSize) ?: error("AudioRecord failed to initialize")
         val file = File(context.cacheDir, AUDIO_FILE_NAME)
         val out = try {
@@ -122,7 +117,7 @@ class RecordingController(private val context: Context) {
                 write(ByteArray(WAV_HEADER_SIZE)) // placeholder; patched in stop()
             }
         } catch (t: Throwable) {
-            runCatching { rec.release() }
+            if (warm != null) warm.end() else runCatching { rec.release() }
             throw t
         }
         record = rec
@@ -137,6 +132,23 @@ class RecordingController(private val context: Context) {
         this.bufferSize = bufferSize
         captureLost = onCaptureLost
         longestSilentMs = 0L
+        if (warm != null) {
+            thread = warm.thread
+            val goOn = { first: ByteArray -> capture(first, bufferSize, pcmSink, startRequestedAt) }
+            if (warm.hand(startRequestedAt - MicStandby.BEFORE_MS, goOn)) {
+                Log.i("DictateLatency", "phase=micStarted prepared=true ms=${SystemClock.elapsedRealtime() - startRequestedAt}")
+                return
+            }
+            // It was closed this very moment, for another app or because its time was up: a new one, then.
+            recording = false
+            record = null
+            thread = null
+            raf = null
+            runCatching { out.close() }
+            file.delete()
+            start(audioSource, pcmSink, onCaptureLost, startRequestedAt)
+            return
+        }
         try {
             rec.startRecording()
             check(rec.recordingState == AudioRecord.RECORDSTATE_RECORDING)
@@ -147,112 +159,131 @@ class RecordingController(private val context: Context) {
             runCatching { out.close() }
             runCatching { rec.release() }
             file.delete()
-            if (warm == null) throw failure
-            start(audioSource, pcmSink, onCaptureLost, startRequestedAt)
-            return
+            throw failure
         }
-        Log.i("DictateLatency", "phase=micStarted prepared=${warm != null} ms=${SystemClock.elapsedRealtime() - startRequestedAt}")
-        thread = Thread {
-            val buf = warm?.buffer ?: ByteArray(bufferSize)
-            // When the first of an unbroken run of failed reads happened, or 0 while frames are arriving.
-            var failingSince = 0L
-            // The same, for frames that arrive but contain nothing but zeros.
-            var silentSince = 0L
-            // Start of the current run of all-zero frames, for [longestSilentMs]. Unlike [silentSince]
-            // this is only cleared by real audio, never by the trigger firing.
-            var silentRunStart = 0L
-            var firstFrameLogged = false
-            var lastRecord: AudioRecord? = null
-            while (recording) {
-                val current = record
-                if (current == null) {
-                    // A source swap is in flight. The loop parks instead of exiting, so the WAV, the peak
-                    // meter and the PCM sink all stay attached across the handover.
-                    runCatching { Thread.sleep(SWAP_PARK_MS) }
-                    continue
-                }
-                // A swap can also complete between two turns of this loop without it ever seeing the null:
-                // what the old recorder was failing or sending as zeros must not count against the new one.
-                if (current !== lastRecord) {
-                    lastRecord = current
-                    failingSince = 0L
-                    silentSince = 0L
-                }
-                val n = runCatching { current.read(buf, 0, buf.size) }
-                    .getOrDefault(AudioRecord.ERROR_INVALID_OPERATION)
-                if (n < 0) {
-                    // A microphone that is going away does not block, it fails — so a loop that only looks
-                    // at `n > 0` spins at full speed while the recording fills with nothing. Judge it by
-                    // how long the failures have lasted, never by how many there were: their rate is a
-                    // property of the error path, not of the problem.
-                    val now = SystemClock.elapsedRealtime()
-                    if (failingSince == 0L) failingSince = now
-                    runCatching { Thread.sleep(READ_ERROR_BACKOFF_MS) }
-                    if (now - failingSince >= READ_ERROR_GRACE_MS) {
-                        failingSince = 0L // re-arm, so a handover that also fails is reported again
-                        // Swapped out while this read was failing: the report would be about a recorder
-                        // that is already gone.
-                        if (record === current) captureLost?.let { lost -> runCatching { lost("readError") } }
-                    }
-                    continue
-                }
-                failingSince = 0L
-                if (n > 0 && !firstFrameLogged) {
-                    firstFrameLogged = true
-                    // The frame ends now, so its first sample was captured one frame earlier (#447).
-                    val frameMs = n * 1000L / (SAMPLE_RATE * 2)
-                    Log.i(
-                        "DictateLatency",
-                        "phase=firstFrame phaseMs=${SystemClock.elapsedRealtime() - startRequestedAt - frameMs} " +
-                            "frameMs=$frameMs",
-                    )
-                }
-                // Keep reading while paused (so the mic buffer never overflows) but drop the samples.
-                if (n > 0 && !paused) {
-                    // Write under the lock so a concurrent rotate() sees a consistent raf/pcmBytes and the
-                    // frame lands in the correct segment file (never split across a rotation).
-                    synchronized(fileLock) {
-                        // Counted only once written: the header is built from this, and a frame lost to a
-                        // full disk would otherwise be announced as data the file does not contain.
-                        runCatching { raf?.write(buf, 0, n) }.onSuccess { pcmBytes += n }
-                        capturedSamples += n / 2
-                    }
-                    val framePeak = framePeak(buf, n)
-                    if (framePeak > peak) peak = framePeak
-                    if (pcmSink != null) runCatching { pcmSink(buf, n) }
-                    // The failure mode a Bluetooth headset actually has (#411, measured on an A55): the
-                    // route does not error and does not stop, it keeps handing over frames of **exact
-                    // zeros** for as long as it takes the platform to re-route on its own — eight seconds
-                    // in the case that prompted this. Nothing upstream can tell that from a quiet room,
-                    // which is why the recording used to run on and the dictation lost its middle.
-                    //
-                    // Exact zeros are the tell. A microphone that is actually listening delivers its own
-                    // noise floor: even in silence some sample is non-zero within a frame. A whole frame
-                    // of zeros is a route that is not connected to a microphone at all.
-                    if (framePeak == 0) {
-                        val now = SystemClock.elapsedRealtime()
-                        if (silentRunStart == 0L) silentRunStart = now
-                        // Measured separately from the trigger below, which restarts its window each time
-                        // it fires: this one only ends when real audio comes back, so it can answer
-                        // "was that one dead stretch or several ordinary pauses" even when nothing fired.
-                        val runMs = now - silentRunStart
-                        if (runMs > longestSilentMs) longestSilentMs = runMs
-                        if (silentSince == 0L) silentSince = now
-                        if (now - silentSince >= DEAD_ROUTE_SILENCE_MS) {
-                            silentSince = 0L
-                            if (record === current) captureLost?.let { lost -> runCatching { lost("silence") } }
-                        }
-                    } else {
-                        silentSince = 0L
-                        silentRunStart = 0L
-                    }
-                } else if (paused) {
-                    // A pause is not a dead route, and the samples it drops must not age the window
-                    // either — without this, resuming after a long pause reports silence immediately.
-                    silentSince = 0L
-                }
+        Log.i("DictateLatency", "phase=micStarted prepared=false ms=${SystemClock.elapsedRealtime() - startRequestedAt}")
+        thread = Thread { capture(ByteArray(0), bufferSize, pcmSink, startRequestedAt) }.also { it.start() }
+    }
+
+    /** Reads until the recording ends. [first] was heard before it began, and opens it. */
+    private fun capture(first: ByteArray, bufferSize: Int, pcmSink: ((ByteArray, Int) -> Unit)?, startRequestedAt: Long) {
+        val buf = ByteArray(bufferSize)
+        // When the first of an unbroken run of failed reads happened, or 0 while frames are arriving.
+        var failingSince = 0L
+        // The same, for frames that arrive but contain nothing but zeros.
+        var silentSince = 0L
+        // Start of the current run of all-zero frames, for [longestSilentMs]. Unlike [silentSince]
+        // this is only cleared by real audio, never by the trigger firing.
+        var silentRunStart = 0L
+        var firstFrameLogged = first.isNotEmpty()
+        var lastRecord: AudioRecord? = null
+        if (first.isNotEmpty() && recording) {
+            Log.i(
+                "DictateLatency",
+                "phase=firstFrame phaseMs=${SystemClock.elapsedRealtime() - startRequestedAt - first.size / MicStandby.BYTES_PER_MS} " +
+                    "frameMs=${first.size / MicStandby.BYTES_PER_MS}",
+            )
+            for (from in first.indices step buf.size) {
+                val n = minOf(buf.size, first.size - from)
+                first.copyInto(buf, 0, from, from + n)
+                if (!paused) keep(buf, n, pcmSink)
             }
-        }.also { it.start() }
+        }
+        while (recording) {
+            val current = record
+            if (current == null) {
+                // A source swap is in flight. The loop parks instead of exiting, so the WAV, the peak
+                // meter and the PCM sink all stay attached across the handover.
+                runCatching { Thread.sleep(SWAP_PARK_MS) }
+                continue
+            }
+            // A swap can also complete between two turns of this loop without it ever seeing the null:
+            // what the old recorder was failing or sending as zeros must not count against the new one.
+            if (current !== lastRecord) {
+                lastRecord = current
+                failingSince = 0L
+                silentSince = 0L
+            }
+            val n = runCatching { current.read(buf, 0, buf.size) }
+                .getOrDefault(AudioRecord.ERROR_INVALID_OPERATION)
+            if (n < 0) {
+                // A microphone that is going away does not block, it fails — so a loop that only looks
+                // at `n > 0` spins at full speed while the recording fills with nothing. Judge it by
+                // how long the failures have lasted, never by how many there were: their rate is a
+                // property of the error path, not of the problem.
+                val now = SystemClock.elapsedRealtime()
+                if (failingSince == 0L) failingSince = now
+                runCatching { Thread.sleep(READ_ERROR_BACKOFF_MS) }
+                if (now - failingSince >= READ_ERROR_GRACE_MS) {
+                    failingSince = 0L // re-arm, so a handover that also fails is reported again
+                    // Swapped out while this read was failing: the report would be about a recorder
+                    // that is already gone.
+                    if (record === current) captureLost?.let { lost -> runCatching { lost("readError") } }
+                }
+                continue
+            }
+            failingSince = 0L
+            if (n > 0 && !firstFrameLogged) {
+                firstFrameLogged = true
+                // The frame ends now, so its first sample was captured one frame earlier (#447).
+                val frameMs = n * 1000L / (SAMPLE_RATE * 2)
+                Log.i(
+                    "DictateLatency",
+                    "phase=firstFrame phaseMs=${SystemClock.elapsedRealtime() - startRequestedAt - frameMs} " +
+                        "frameMs=$frameMs",
+                )
+            }
+            // Keep reading while paused (so the mic buffer never overflows) but drop the samples.
+            if (n > 0 && !paused) {
+                val framePeak = keep(buf, n, pcmSink)
+                // The failure mode a Bluetooth headset actually has (#411, measured on an A55): the
+                // route does not error and does not stop, it keeps handing over frames of **exact
+                // zeros** for as long as it takes the platform to re-route on its own — eight seconds
+                // in the case that prompted this. Nothing upstream can tell that from a quiet room,
+                // which is why the recording used to run on and the dictation lost its middle.
+                //
+                // Exact zeros are the tell. A microphone that is actually listening delivers its own
+                // noise floor: even in silence some sample is non-zero within a frame. A whole frame
+                // of zeros is a route that is not connected to a microphone at all.
+                if (framePeak == 0) {
+                    val now = SystemClock.elapsedRealtime()
+                    if (silentRunStart == 0L) silentRunStart = now
+                    // Measured separately from the trigger below, which restarts its window each time
+                    // it fires: this one only ends when real audio comes back, so it can answer
+                    // "was that one dead stretch or several ordinary pauses" even when nothing fired.
+                    val runMs = now - silentRunStart
+                    if (runMs > longestSilentMs) longestSilentMs = runMs
+                    if (silentSince == 0L) silentSince = now
+                    if (now - silentSince >= DEAD_ROUTE_SILENCE_MS) {
+                        silentSince = 0L
+                        if (record === current) captureLost?.let { lost -> runCatching { lost("silence") } }
+                    }
+                } else {
+                    silentSince = 0L
+                    silentRunStart = 0L
+                }
+            } else if (paused) {
+                // A pause is not a dead route, and the samples it drops must not age the window
+                // either — without this, resuming after a long pause reports silence immediately.
+                silentSince = 0L
+            }
+        }
+    }
+
+    /** Writes a frame and hands it on; returns how loud it is. */
+    private fun keep(buf: ByteArray, n: Int, pcmSink: ((ByteArray, Int) -> Unit)?): Int {
+        // Write under the lock so a concurrent rotate() sees a consistent raf/pcmBytes and the
+        // frame lands in the correct segment file (never split across a rotation).
+        synchronized(fileLock) {
+            // Counted only once written: the header is built from this, and a frame lost to a
+            // full disk would otherwise be announced as data the file does not contain.
+            runCatching { raf?.write(buf, 0, n) }.onSuccess { pcmBytes += n }
+            capturedSamples += n / 2
+        }
+        val framePeak = framePeak(buf, n)
+        if (framePeak > peak) peak = framePeak
+        if (pcmSink != null) runCatching { pcmSink(buf, n) }
+        return framePeak
     }
 
     /**
@@ -493,34 +524,10 @@ class RecordingController(private val context: Context) {
         AudioWav.header(SAMPLE_RATE, CHANNELS, BITS_PER_SAMPLE, dataLen)
 
     companion object {
-        private class Standby(val source: Int, val buffer: ByteArray, val rec: AudioRecord) {
-            fun release() { runCatching { rec.release() } }
-        }
-        private val standby = java.util.concurrent.atomic.AtomicReference<Standby?>()
-
         private fun inputBufferSize(): Int {
             val minimum = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL, ENCODING)
             require(minimum > 0) { "AudioRecord unavailable on this device" }
             return minimum * 2
-        }
-
-        // The IME owns a stopped input for at most 30 seconds. Only start() may claim it
-        // and begin capture. Cancellation releases even a recorder still being constructed.
-        @SuppressLint("MissingPermission")
-        suspend fun prepare(source: Int) {
-            val size = inputBufferSize()
-            val buffer = ByteArray(size)
-            val item = Standby(source, buffer, AudioRecord(source, SAMPLE_RATE, CHANNEL, ENCODING, size))
-            if (item.rec.state != AudioRecord.STATE_INITIALIZED || !standby.compareAndSet(null, item)) {
-                item.release()
-                return
-            }
-            try {
-                Log.i("DictateLatency", "phase=micPrepared")
-                delay(30_000L)
-            } finally {
-                if (standby.compareAndSet(item, null)) item.release()
-            }
         }
 
         private const val AUDIO_FILE_NAME = "dictate_audio.wav"

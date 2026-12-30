@@ -507,6 +507,12 @@ fun DictateRecordingScreen() = FlorisScreen {
                 },
             )
             SwitchPreference(
+                prefs.dictate.micReady,
+                icon = Icons.Default.Mic,
+                title = "Микрофон наготове",
+                summary = "Микрофон включается вместе с клавиатурой, до 30 секунд, и первое слово не теряется. Всё это время горит зелёная точка Android. Пока вы не нажали на микрофон, в памяти держится только последняя секунда, она никуда не записывается. В полях пароля выключено",
+            )
+            SwitchPreference(
                 prefs.dictate.audioFocus,
                 icon = Icons.Default.VolumeOff,
                 modifier = Modifier.settingsSearchAnchor("dictate__audio_focus_title"),

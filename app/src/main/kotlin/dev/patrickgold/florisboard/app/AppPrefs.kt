@@ -446,6 +446,12 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
         // On by itself where Raya is installed; elsewhere there is no button, see [Raya.here].
         val rayaEnabled = boolean(key = "dictate__raya_enabled", default = true)
+        // The microphone opens together with the keyboard, see [MicStandby]: the first word is not lost, and the
+        // green dot of Android is lit meanwhile. Off: it opens when the finger lands.
+        val micReady = boolean(
+            key = "dictate__mic_ready",
+            default = true,
+        )
         // Route recording through a connected Bluetooth (SCO) microphone when available.
         val useBluetoothMic = boolean(
             key = "dictate__use_bluetooth_mic",
