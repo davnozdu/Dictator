@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.SettingsVoice
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Segment
+import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -177,6 +178,12 @@ fun DictateScreen() = FlorisScreen {
                 icon = Icons.Default.TouchApp,
                 title = "Голосовой помощник «Рая»",
                 summary = "Зелёная кнопка со звездой на другом конце панели от микрофона. Нажатие: разговор с Раей, а если выделен текст, вопрос о нём голосом. Удержание: окно для вопроса, перевода и пересказа",
+            )
+            SwitchPreference(
+                prefs.dictate.selectAllButton,
+                icon = Icons.Default.SelectAll,
+                title = "Кнопка «Выделить всё»",
+                summary = "Синяя кнопка рядом с Раей. Нажатие выделяет весь текст в поле, и сразу видны ваши промпты. Второе нажатие снимает выделение",
             )
             SwitchPreference(
                 prefs.suggestion.forceIncognitoModeFromDynamic,

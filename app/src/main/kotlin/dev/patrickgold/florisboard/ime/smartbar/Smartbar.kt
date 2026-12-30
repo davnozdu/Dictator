@@ -502,7 +502,13 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
         // Always at the end the mic is not at, with the whole row between the two. "Actions only" begins with
         // the mic whichever way the row is turned.
         val rayaFirst = smartbarLayout != SmartbarLayout.ACTIONS_ONLY && !flipToggles
+        val selectAllEnabled by prefs.dictate.selectAllButton.collectAsState()
+        val fieldInfo by editorInstance.activeInfoFlow.collectAsState()
+        // Not in a terminal, where nothing can be selected and the key would mean something else.
+        val showSelectAll = selectAllEnabled && !isDictating && !shouldShowInlineSuggestionsUi &&
+            fieldInfo.isRichInputEditor && keyboardManager.activeState.keyVariation != KeyVariation.PASSWORD
         if (showRaya && rayaFirst) RayaButton(first = true, aboutSelection = hasDictateSelection)
+        if (showSelectAll && rayaFirst) SelectAllButton(first = true, outermost = !showRaya)
         Row(modifier = Modifier.weight(1f).fillMaxHeight()) {
             when (smartbarLayout) {
                 SmartbarLayout.SUGGESTIONS_ONLY -> {
@@ -552,6 +558,7 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
                 }
             }
         }
+        if (showSelectAll && !rayaFirst) SelectAllButton(first = false, outermost = !showRaya)
         if (showRaya && !rayaFirst) RayaButton(first = false, aboutSelection = hasDictateSelection)
     }
 }
