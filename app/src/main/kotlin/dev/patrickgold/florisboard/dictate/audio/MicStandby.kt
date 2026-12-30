@@ -66,21 +66,29 @@ internal class MicStandby private constructor(private val source: Int, val rec: 
             }
             if (synchronized(this) { over }) break
         }
+        // Android is asked, for zeros alone say nothing: a noise suppression makes them of every quiet room.
+        val silenced = open && !heard && SystemClock.elapsedRealtime() - asked > DEAF_MS &&
+            runCatching { rec.activeRecordingConfiguration?.isClientSilenced }.getOrNull() == true
         runCatching { rec.stop() }
         runCatching { rec.release() }
         waiting.compareAndSet(this, null)
-        if (open && !heard && SystemClock.elapsedRealtime() - asked > DEAF_MS) deaf = true
+        if (silenced) deaf = true
     }
 
     companion object {
         /** What is said as the finger comes down belongs to the dictation. */
         const val BEFORE_MS = 200L
         private const val KEPT_MS = 1_000
-        private const val FRAME_MS = 20
+        /** The noise suppression of the phone (NoiseAnd) works by 40 ms: smaller pieces would have to wait for each other. */
+        const val FRAME_MS = 40
         private const val RATE = 16_000
         const val BYTES_PER_MS = RATE * 2 / 1000
-        /** Who dictates does it soon after the keyboard has come; longer would only cost the battery. */
-        private const val OPEN_MS = 30_000L
+        /**
+         * Who dictates does it soon after the keyboard has come, and who has dictated goes on after the answer to it.
+         * Longer would only cost the battery: with NoiseAnd in between, an open microphone takes a fifth of one core.
+         */
+        const val OPEN_MS = 30_000L
+        const val AGAIN_MS = 120_000L
         private const val DEAF_MS = 1_000L
 
         private val waiting = AtomicReference<MicStandby?>()
@@ -88,8 +96,8 @@ internal class MicStandby private constructor(private val source: Int, val rec: 
         /** The microphone is switched off for all apps: Android would ask about it with every keyboard. Until somebody dictates again. */
         @Volatile private var deaf = false
 
-        /** Opens it for the next half a minute, or until it is taken, or until another app wants to listen. */
-        suspend fun wait(context: Context, source: Int) {
+        /** Opens it for the next [ms], or until it is taken, or until another app wants to listen. */
+        suspend fun wait(context: Context, source: Int, ms: Long) {
             val audio = context.getSystemService(AudioManager::class.java)
             // Whoever listens already, or talks on the phone, would be disturbed: Android gives the sound to the one who came last.
             if (deaf || audio.mode != AudioManager.MODE_NORMAL) return
@@ -103,9 +111,9 @@ internal class MicStandby private constructor(private val source: Int, val rec: 
                     if (configs.any { it.clientAudioSessionId != own }) mic.end()
                 }
             }
-            audio.registerAudioRecordingCallback(others, Handler(Looper.getMainLooper()))
             try {
-                delay(OPEN_MS)
+                audio.registerAudioRecordingCallback(others, Handler(Looper.getMainLooper()))
+                delay(ms)
             } finally {
                 audio.unregisterAudioRecordingCallback(others)
                 waiting.compareAndSet(mic, null)

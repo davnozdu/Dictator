@@ -147,6 +147,9 @@ object SpeechGate {
         val segments: List<IntRange>,
     ) {
         val hasSpeech: Boolean get() = countsAsSpeech(segments)
+
+        /** For a model that keeps silent where nothing is said: the shortest «да» counts too. */
+        val hasSound: Boolean get() = segments.isNotEmpty()
     }
 
     /**

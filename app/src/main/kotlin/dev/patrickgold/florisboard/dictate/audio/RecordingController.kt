@@ -70,6 +70,19 @@ class RecordingController(private val context: Context) {
     /** Peak |sample| (0..32767) seen since the last [maxAmplitude] call; drives the waveform. */
     @Volatile private var peak = 0
 
+    /** The loudest of this recording, and for how long nothing has come near it. */
+    private var loudest = 0
+    @Volatile private var quietMs = 0L
+
+    /**
+     * Waits for the end of a word that is still being said, [atMost] so many ms: many a finger lifts together with
+     * the last sound, and what the microphone gives is a moment old by then. In silence it returns at once.
+     */
+    suspend fun awaitWordEnd(atMost: Long) {
+        val until = SystemClock.elapsedRealtime() + atMost
+        while (recording && !paused && quietMs < WORD_GAP_MS && SystemClock.elapsedRealtime() < until) delay(10)
+    }
+
     /** The file the current/last recording was written to, or null if nothing was recorded yet. */
     var outputFile: File? = null
         private set
@@ -126,6 +139,8 @@ class RecordingController(private val context: Context) {
         pcmBytes = 0
         capturedSamples = 0
         peak = 0
+        loudest = 0
+        quietMs = WORD_GAP_MS
         paused = false
         recording = true
         activeSource = audioSource
@@ -167,7 +182,7 @@ class RecordingController(private val context: Context) {
 
     /** Reads until the recording ends. [first] was heard before it began, and opens it. */
     private fun capture(first: ByteArray, bufferSize: Int, pcmSink: ((ByteArray, Int) -> Unit)?, startRequestedAt: Long) {
-        val buf = ByteArray(bufferSize)
+        val buf = ByteArray(minOf(bufferSize, MicStandby.BYTES_PER_MS * MicStandby.FRAME_MS))
         // When the first of an unbroken run of failed reads happened, or 0 while frames are arriving.
         var failingSince = 0L
         // The same, for frames that arrive but contain nothing but zeros.
@@ -282,6 +297,8 @@ class RecordingController(private val context: Context) {
         }
         val framePeak = framePeak(buf, n)
         if (framePeak > peak) peak = framePeak
+        if (framePeak > loudest) loudest = framePeak
+        quietMs = if (framePeak >= maxOf(FAINT, loudest / 8)) 0L else quietMs + n / MicStandby.BYTES_PER_MS
         if (pcmSink != null) runCatching { pcmSink(buf, n) }
         return framePeak
     }
@@ -529,6 +546,11 @@ class RecordingController(private val context: Context) {
             require(minimum > 0) { "AudioRecord unavailable on this device" }
             return minimum * 2
         }
+
+        /** Softer than this is no voice, whatever else there is. */
+        private const val FAINT = 200
+        /** The silence within a word, before its last consonant, is shorter. */
+        private const val WORD_GAP_MS = 80L
 
         private const val AUDIO_FILE_NAME = "dictate_audio.wav"
         private const val SAMPLE_RATE = 16_000

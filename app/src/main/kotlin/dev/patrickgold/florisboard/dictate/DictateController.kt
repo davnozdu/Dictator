@@ -861,6 +861,13 @@ object DictateController {
 
     /** The reason of a lost route whose device is gone, as opposed to one that has fallen silent. */
     private const val ROUTE_LOST_REMOVED = "deviceRemoved"
+    private const val ROUTE_LOST_SILENCE = "silence"
+
+    /** A hold shorter than this may have been a slow tap (#422). */
+    private const val BRIEF_HOLD_MS = 1_000L
+    /** So long the last word may take after the finger has lifted. */
+    private const val LAST_WORD_MS = 300L
+    private val SILENT_MODELS = setOf(LocalModelCatalog.GIGAAM_DEV_RU_EN.id, LocalModelCatalog.GIGAAM_V4_RU_EN.id)
 
     /**
      * 20 Hz is responsive for a voice indicator while avoiding a display-rate UI loop. Internal because
@@ -1010,10 +1017,11 @@ object DictateController {
      * Finger lifted: send, or — when [send] is false because the hold was too short to be a dictation —
      * silently drop it. The gesture layer decides which, since only it knows when the finger landed.
      */
-    fun onPushToTalkUp(context: Context, send: Boolean) {
+    fun onPushToTalkUp(context: Context, send: Boolean, heldMs: Long = Long.MAX_VALUE) {
         // Locked: the recording carries on and is ended by the stop button, exactly like tap-toggle.
         if (!_pushToTalkPhase.value.fingerDown) return
         setPushToTalk(phase = PushToTalkPhase.NONE)
+        briefHold = heldMs < BRIEF_HOLD_MS
         // Still starting up — let the start job end it the moment the recorder exists, whichever way it is
         // to end. Cancelling the job part way instead would be taken by its own catch for a recording that
         // failed, and a release just past the tap window lands in exactly that stretch.
@@ -1031,8 +1039,26 @@ object DictateController {
         // This is not the 400 ms latch that was taken out after #235. That one papered over releases
         // nobody made — Compose ended real-time holds about 100 ms in — and it kept the recording; releases
         // come from the window's own touch stream now (see DictateHoldTouch), so a short one is a short one.
-        if (send && _state.value is UiState.Recording) stopAndTranscribe(context) else cancelRecording()
+        if (send && _state.value is UiState.Recording) stopAfterWord(context) else cancelRecording()
     }
+
+    /** The mic was held so briefly that it may have been a slow tap: if nothing was said, nothing is said about it either. */
+    private var briefHold = false
+
+    /** Stops as the user wants it, but not in the middle of the last word. */
+    private fun stopAfterWord(context: Context) {
+        val live = recorder ?: return stopAndTranscribe(context)
+        scope.launch {
+            live.awaitWordEnd(LAST_WORD_MS)
+            if (recorder === live && _state.value is UiState.Recording) stopAndTranscribe(context)
+        }
+    }
+
+    private fun nothingSaid(context: Context): UiState = if (briefHold) UiState.Idle else UiState.Error(
+        message = context.getString(R.string.dictate__no_speech_detected),
+        action = ErrorAction.NONE,
+        neutral = true, // informational, not a failure → white/themed, not red
+    )
 
     /**
      * True when the mic should behave as hold-to-record: the user enabled it and the upcoming recording
@@ -1090,7 +1116,7 @@ object DictateController {
     fun onMicClick(context: Context, target: OutputTarget = OutputTarget.IME) {
         endDiscard()
         when (_state.value) {
-            is UiState.Recording -> stopAndTranscribe(context)
+            is UiState.Recording -> stopAfterWord(context)
             // Tapping the mic while transcribing or rewording aborts it (the button shows a stop icon,
             // see the ComputingEvaluator) — e.g. after accidentally sending a prompt (issue #192). A
             // transcription keeps its recording for a resend (#437).
@@ -1946,6 +1972,7 @@ object DictateController {
             discardRetainedAudio()
             discardCarryOver()
         }
+        briefHold = false
         // The microphone first: what is said is kept while everything below gets ready.
         if (!prefs.dictate.useBluetoothMic.get()) MicStandby.touch(prefs.dictate.audioInputSource.get().resolve(appContext))
         // A server that has to be woken (#189) gets the length of this dictation to do it in: the
@@ -2454,13 +2481,11 @@ object DictateController {
                         // One VAD pass yields both the speech decision and the segment map for trimming.
                         val analysis = SpeechGate.analyze(appContext, audioFile)
                         logLatency(latencyTrace, "speechGateCompleted", gateStartedNanos)
-                        if (skipSilent && analysis != null && !analysis.hasSpeech) {
+                        // GigaAM makes no words out of a knock or of silence, so it may judge the shortest sound itself.
+                        val spoken = analysis == null || analysis.hasSpeech || model in SILENT_MODELS && analysis.hasSound
+                        if (skipSilent && !spoken) {
                             outcome = "noSpeech"
-                            _state.value = UiState.Error(
-                                message = appContext.getString(R.string.dictate__no_speech_detected),
-                                action = ErrorAction.NONE,
-                                neutral = true, // informational, not a failure → white/themed, not red
-                            )
+                            _state.value = nothingSaid(appContext)
                             return@launch // audio is dropped by the finally block
                         }
                         if (analysis != null && analysis.hasSpeech) {
@@ -2477,11 +2502,7 @@ object DictateController {
                         logLatency(latencyTrace, "speechGateCompleted", gateStartedNanos)
                         if (!hasSpeech) {
                             outcome = "noSpeech"
-                            _state.value = UiState.Error(
-                                message = appContext.getString(R.string.dictate__no_speech_detected),
-                                action = ErrorAction.NONE,
-                                neutral = true, // informational, not a failure → white/themed, not red
-                            )
+                            _state.value = nothingSaid(appContext)
                             return@launch // audio is dropped by the finally block
                         }
                     }
@@ -2685,11 +2706,7 @@ object DictateController {
                     // Nothing was said, so nothing failed: take the placeholder (#358) back out rather
                     // than leaving a red row offering to re-transcribe silence.
                     pendingHistoryId?.let { DictateHistoryStore.deleteById(appContext, it) }
-                    _state.value = UiState.Error(
-                        message = appContext.getString(R.string.dictate__no_speech_detected),
-                        action = ErrorAction.NONE,
-                        neutral = true,
-                    )
+                    _state.value = nothingSaid(appContext)
                     return@launch // audio is dropped by the finally block
                 }
                 // Shared finalize: rewording/formatting + mappings + commit + stats. Reused by the
@@ -5647,8 +5664,12 @@ object DictateController {
         keyboardWarmup = scope.launch {
             // Short orders follow one another: after each it is ready once more.
             if (prefs.dictate.micReady.get() && !prefs.dictate.useBluetoothMic.get()) launch(Dispatchers.IO) {
-                _state.map { it is UiState.Idle }.distinctUntilChanged().collectLatest { idle ->
-                    if (idle && recorder == null) runCatching { MicStandby.wait(app, prefs.dictate.audioInputSource.get().resolve(app)) }
+                var dictated = false
+                _state.map { it is UiState.Idle || it is UiState.Error }.distinctUntilChanged().collectLatest { free ->
+                    if (!free) dictated = true
+                    else if (recorder == null) runCatching {
+                        MicStandby.wait(app, prefs.dictate.audioInputSource.get().resolve(app), if (dictated) MicStandby.AGAIN_MS else MicStandby.OPEN_MS)
+                    }
                 }
             }
             if (recorder != null || startJob?.isActive == true || _state.value !is UiState.Idle) return@launch
@@ -6142,6 +6163,9 @@ object DictateController {
         // different source with no handover logged at all, which no reading of this code explains.
         val declined = when {
             _state.value !is UiState.Recording -> "notRecording"
+            // Zeros are the mark of a dead headset. The phone's own microphone gives them in a quiet room too, where a
+            // noise suppression leaves nothing of the silence, and to open it anew would cost the next word.
+            reason == ROUTE_LOST_SILENCE && !_micRoute.value.bluetoothActive -> "quiet"
             routeSwaps >= MAX_ROUTE_SWAPS -> "capped"
             routeChangeJob?.isActive == true || routeReopenSwapping -> "inFlight"
             recorder == null -> "noRecorder"

@@ -214,7 +214,7 @@ object DictateHoldTouch {
                             "Mic press: $pressMs ms, hold, ${if (send) "sent" else "dropped"}"
                         }
                         cancel()
-                        if (ctx != null) DictateController.onPushToTalkUp(ctx, send)
+                        if (ctx != null) DictateController.onPushToTalkUp(ctx, send, pressMs)
                     }
                     // Lifted before it ever became a hold: the ordinary tap, delivered as the key press
                     // the gesture layer opened and never closed.

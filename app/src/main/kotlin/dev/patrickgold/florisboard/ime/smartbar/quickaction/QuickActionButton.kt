@@ -120,8 +120,11 @@ private const val PUSH_TO_TALK_HOLD_MS = 300L
  * A release between [PUSH_TO_TALK_HOLD_MS] and this is neither a tap nor a dictation — too slow for one,
  * too short to have said anything in — and is dropped without a trace, the way a voice-message button
  * drops a hold it cannot use.
+ *
+ * It was a whole second, and «Купи хлеб» takes 0.65 s: the shortest orders disappeared without a word. Whether
+ * something was said is for the speech gate to tell; see [DictateController.onPushToTalkUp] for a hold without it.
  */
-private const val PUSH_TO_TALK_MIN_SEND_MS = 1000L
+private const val PUSH_TO_TALK_MIN_SEND_MS = 400L
 
 /** How far the finger must move before it commits to an axis (#235). */
 private val PUSH_TO_TALK_AXIS_COMMIT = 16.dp
