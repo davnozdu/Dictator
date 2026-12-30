@@ -16,6 +16,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,8 +76,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
@@ -269,8 +272,39 @@ fun DictatePromptsScreen(
                 ) {
                 itemsIndexed(prompts, key = { _, it -> it.id }) { index, prompt ->
                     val isDragging = draggingId == prompt.id
-                    // The whole row both edits (tap) and reorders (long-press drag); the handle is a
-                    // visual affordance. Lift the dragged row above the rest via zIndex + translation.
+                    val onDragStart: (Offset) -> Unit = { draggingId = prompt.id; dragOffset = 0f }
+                    val onDragEnd = {
+                        draggingId = null
+                        dragOffset = 0f
+                        scope.launch { persistOrder() }
+                        Unit
+                    }
+                    val onDragCancel = {
+                        draggingId = null
+                        dragOffset = 0f
+                        scope.launch { reload() }
+                        Unit
+                    }
+                    val onDrag: (PointerInputChange, Offset) -> Unit = drag@{ change, amount ->
+                        change.consume()
+                        dragOffset += amount.y
+                        val curIndex = prompts.indexOfFirst { it.id == draggingId }
+                        if (curIndex < 0) return@drag
+                        val itemHeight = listState.layoutInfo.visibleItemsInfo
+                            .firstOrNull { it.index == curIndex }?.size
+                            ?: return@drag
+                        // Cross the half-item threshold → swap with the neighbour and
+                        // carry the offset over so the row stays under the finger.
+                        if (dragOffset > itemHeight / 2 && curIndex < prompts.lastIndex) {
+                            prompts.add(curIndex + 1, prompts.removeAt(curIndex))
+                            dragOffset -= itemHeight
+                        } else if (dragOffset < -itemHeight / 2 && curIndex > 0) {
+                            prompts.add(curIndex - 1, prompts.removeAt(curIndex))
+                            dragOffset += itemHeight
+                        }
+                    }
+                    // The whole row both edits (tap) and reorders (long-press drag); the handle reorders at
+                    // once. Lift the dragged row above the rest via zIndex + translation.
                     Surface(
                         tonalElevation = if (isDragging) 4.dp else 0.dp,
                         modifier = Modifier
@@ -278,37 +312,7 @@ fun DictatePromptsScreen(
                             .zIndex(if (isDragging) 1f else 0f)
                             .graphicsLayer { translationY = if (isDragging) dragOffset else 0f }
                             .pointerInput(prompt.id) {
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = { draggingId = prompt.id; dragOffset = 0f },
-                                    onDragEnd = {
-                                        draggingId = null
-                                        dragOffset = 0f
-                                        scope.launch { persistOrder() }
-                                    },
-                                    onDragCancel = {
-                                        draggingId = null
-                                        dragOffset = 0f
-                                        scope.launch { reload() }
-                                    },
-                                    onDrag = { change, amount ->
-                                        change.consume()
-                                        dragOffset += amount.y
-                                        val curIndex = prompts.indexOfFirst { it.id == draggingId }
-                                        if (curIndex < 0) return@detectDragGesturesAfterLongPress
-                                        val itemHeight = listState.layoutInfo.visibleItemsInfo
-                                            .firstOrNull { it.index == curIndex }?.size
-                                            ?: return@detectDragGesturesAfterLongPress
-                                        // Cross the half-item threshold → swap with the neighbour and
-                                        // carry the offset over so the row stays under the finger.
-                                        if (dragOffset > itemHeight / 2 && curIndex < prompts.lastIndex) {
-                                            prompts.add(curIndex + 1, prompts.removeAt(curIndex))
-                                            dragOffset -= itemHeight
-                                        } else if (dragOffset < -itemHeight / 2 && curIndex > 0) {
-                                            prompts.add(curIndex - 1, prompts.removeAt(curIndex))
-                                            dragOffset += itemHeight
-                                        }
-                                    },
-                                )
+                                detectDragGesturesAfterLongPress(onDragStart, onDragEnd, onDragCancel, onDrag)
                             },
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -333,7 +337,11 @@ fun DictatePromptsScreen(
                                 )
                             }
                             Icon(
-                                modifier = Modifier.padding(start = 8.dp, end = 16.dp),
+                                modifier = Modifier
+                                    .pointerInput(prompt.id) {
+                                        detectDragGestures(onDragStart, onDragEnd, onDragCancel, onDrag)
+                                    }
+                                    .padding(start = 8.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
                                 imageVector = Icons.Default.DragHandle,
                                 contentDescription = null,
                             )

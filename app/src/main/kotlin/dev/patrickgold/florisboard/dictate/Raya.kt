@@ -1,5 +1,6 @@
 package dev.patrickgold.florisboard.dictate
 
+import android.Manifest
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -71,21 +72,30 @@ internal object Raya {
             return
         }
         val text = if (selected) selection() else ""
-        if (text.length > 24000 || text.contains("dictator://clipboard/")) {
-            Toast.makeText(context, "Выберите более короткий текст без ссылок подключения", Toast.LENGTH_LONG).show()
-            return
-        }
+        if (!fit(context, text)) return
         open(context, target().putExtra(Intent.EXTRA_TEXT, text).putExtra("$APP.LISTEN", listen).putExtra("$APP.REPLY", wayBack(context)))
     }
 
-    /** The voice assistant herself, or, with text selected, a spoken question about it. */
+    private fun fit(context: Context, text: String): Boolean {
+        if (text.length <= 24000 && !text.contains("dictator://clipboard/")) return true
+        Toast.makeText(context, "Выберите более короткий текст без ссылок подключения", Toast.LENGTH_LONG).show()
+        return false
+    }
+
+    /**
+     * The voice assistant herself, about what is selected if there is something. The keyboard stays open and the app
+     * under it in front: she hears, answers aloud and shows the answer in a small window. Pressed again, it ends the talk.
+     */
     fun talk(context: Context, selected: Boolean) {
-        if (selected && selection().isNotBlank()) {
-            ask(context, selected = true, listen = true)
-            return
-        }
         if (!available(context)) {
             FlorisImeService.launchSettings("settings/dictate")
+            return
+        }
+        val text = if (selected) selection() else ""
+        if (!fit(context, text) || beside(context, text)) return
+        // An older Raya, or one that may not hear yet: through a window of hers.
+        if (text.isNotBlank()) {
+            ask(context, selected = true, listen = true)
             return
         }
         open(
@@ -94,6 +104,18 @@ internal object Raya {
                 .putExtra("$APP.KEYBOARD", true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION),
         )
+    }
+
+    /** Android gives her the microphone because it is the keyboard on the screen that starts her. */
+    private fun beside(context: Context, text: String): Boolean {
+        if (Build.VERSION.SDK_INT < 31 ||
+            context.checkSelfPermission("$APP.permission.KEYBOARD") != PackageManager.PERMISSION_GRANTED ||
+            context.packageManager.checkPermission(Manifest.permission.RECORD_AUDIO, APP) != PackageManager.PERMISSION_GRANTED
+        ) return false
+        val call = Intent("$APP.KEYBOARD").setClassName(APP, "$APP.AssistantService").putExtra(Intent.EXTRA_TEXT, text)
+        return runCatching { context.startForegroundService(call) != null }
+            .onFailure { Log.w("Raya", "not started beside the app: $it") }
+            .getOrDefault(false)
     }
 
     private fun selection() = FlorisImeService.currentInputConnection()?.getSelectedText(0)?.toString().orEmpty()

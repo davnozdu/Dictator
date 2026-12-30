@@ -4,6 +4,8 @@
 
     <!-- Permission needed to vibrate if the user has key press vibration enabled -->
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- Raya's own: she gives it only to an app with the key of this one. With it the keyboard starts her beside the app that one is in -->
+    <uses-permission android:name="com.davnozdu.openvision.permission.KEYBOARD"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Whether the connection may cost money, asked before the setup wizard downloads a speech model by
          itself. Libraries have always brought this one into the merged manifest; the app uses it itself now. -->
