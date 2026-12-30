@@ -9,6 +9,7 @@ import android.media.AudioRecordingConfiguration
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.system.Os
 import android.util.Log
 import kotlinx.coroutines.delay
 import java.util.concurrent.atomic.AtomicReference
@@ -104,7 +105,8 @@ internal class MicStandby private constructor(private val source: Int, val rec: 
             // Our own dictation of a moment ago is still in the list for an instant.
             repeat(3) { if (audio.activeRecordingConfigurations.isNotEmpty()) delay(150) }
             if (audio.activeRecordingConfigurations.isNotEmpty()) return
-            val mic = open(source) ?: return
+            tellVoicesApart(false)
+            val mic = open(source) ?: run { tellVoicesApart(true); return }
             val own = mic.rec.audioSessionId
             val others = object : AudioManager.AudioRecordingCallback() {
                 override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) {
@@ -121,8 +123,20 @@ internal class MicStandby private constructor(private val source: Int, val rec: 
             }
         }
 
+        /**
+         * The noise suppression of the owner's phone (NoiseAnd) turns down whoever is not the owner, once it has compared
+         * 0.8 s of a voice; elsewhere this does nothing. While nobody dictates it must not compare: with a television in the
+         * room it had made up its mind before the finger came, and turned down the beginning of the order as well. Told to
+         * begin with the finger, it lets the first words through. Both words are equally long, so that the one is written
+         * over the other and whoever reads meanwhile finds one of the two.
+         */
+        private fun tellVoicesApart(yes: Boolean) {
+            runCatching { Os.setenv("NOISEAND_GATE", if (yes) "mild" else "open", true) }
+        }
+
         /** The finger is on the mic: it opens now, whatever else a recording has to wait for. */
         fun touch(source: Int) {
+            tellVoicesApart(true)
             deaf = false
             if (waiting.get() == null) open(source)
         }
@@ -145,6 +159,7 @@ internal class MicStandby private constructor(private val source: Int, val rec: 
 
         /** The open microphone, if it is of this [source]; from now on it is the caller's. */
         fun claim(source: Int): MicStandby? {
+            tellVoicesApart(true)
             val mic = waiting.getAndSet(null) ?: return null
             if (mic.source == source) return mic
             mic.end()
