@@ -41,20 +41,20 @@ The same check on the subtitles of each language that the network was not traine
 
 | letters typed | Czech, tables | Czech, network | English, tables | English, network |
 |---|---|---|---|---|
-| none, the next word | 7.6 / 15.8 % | 18.8 / 30.3 % | 10.8 / 19.4 % | 14.5 / 23.7 % |
-| 1 | 26.3 / 37.1 % | 38.8 / 54.8 % | 30.4 / 47.5 % | 39.4 / 58.0 % |
-| 2 | 25.3 / 45.2 % | 45.4 / 67.2 % | 37.7 / 57.7 % | 51.5 / 71.8 % |
-| 3 | 40.9 / 61.3 % | 63.5 / 81.8 % | 50.3 / 74.1 % | 69.0 / 86.0 % |
-| 4 | 43.6 / 72.2 % | 67.8 / 87.1 % | 59.2 / 85.8 % | 77.3 / 92.8 % |
+| none, the next word | 7.6 / 15.8 % | 19.2 / 30.9 % | 10.8 / 19.4 % | 15.0 / 24.1 % |
+| 1 | 26.3 / 37.1 % | 39.1 / 55.2 % | 30.4 / 47.5 % | 39.3 / 59.1 % |
+| 2 | 25.3 / 45.2 % | 46.5 / 67.4 % | 37.7 / 57.7 % | 52.8 / 74.1 % |
+| 3 | 40.9 / 61.3 % | 65.3 / 81.5 % | 50.3 / 74.1 % | 70.7 / 86.2 % |
+| 4 | 43.6 / 72.2 % | 69.8 / 87.6 % | 59.2 / 85.8 % | 77.8 / 93.7 % |
 
-A finger one key beside the right one: Czech 96.2 % with the tables, 98.8 % with the network; English 95.4 and 98.3 %.
+A finger one key beside the right one: Czech 96.2 % with the tables, 98.4 % with the network; English 95.4 and 97.9 %.
 Up to 1.5 ms a keystroke on one core of a laptop.
 
 Czech and English are swiped with the outline reader (`StatisticalGlideTypingClassifier`), and it asks the network too:
 its 20 best words are ranked again, the network's say weighted 0.08 against the logarithm of the outline's misfit.
 5557 English swipes of the FUTO set, each put after a sentence from the subtitles that ends before that word, one
 third of them to choose the weight: the word meant first / among three / among eight went from 81.1 / 91.7 / 94.5 %
-to 85.9 / 93.5 / 94.8 %, at no cost in time. Every weight from 0.05 to 0.12 came within half a point of the best. There
+to 85.8 / 93.4 / 94.9 %, at no cost in time. Every weight from 0.05 to 0.12 came within half a point of the best. There
 are no Czech swipes to check against; Czech has the same weight.
 
 ## Files
@@ -67,7 +67,7 @@ are no Czech swipes to check against; Czech has the same weight.
 ids ru.words text.ids < subtitles.txt
 python3 train.py ru.words text.ids 24000 ru.next near.txt     # 35 minutes on an M2 Pro
 ids cs.words cs.ids latin < subtitles.txt                      # Latin letters, accents, ' and - inside a word
-python3 train.py cs.words cs.ids 16000 cs.next                # 15 minutes
+python3 train.py cs.words cs.ids 24000 cs.next                # 28 minutes
 ```
 
 `ru.next` is trained on the Russian half of OpenSubtitles 2018 as published by OPUS (http://www.opensubtitles.org;
