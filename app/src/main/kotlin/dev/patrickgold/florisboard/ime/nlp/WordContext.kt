@@ -96,7 +96,7 @@ class WordContext private constructor(
             into[0] = row("^")
             return 1
         }
-        val w = text.lowercase().replace('ё', 'е')
+        val w = text.lowercase().replace('ё', 'е').replace('’', '\'')
         var n = 0
         into[n++] = row("=$w")
         for (k in 1..4) if (w.length >= k) into[n++] = row(">" + w.takeLast(k))
@@ -157,6 +157,7 @@ class WordContext private constructor(
         fun wordsBefore(text: CharSequence, script: Character.UnicodeScript): List<String> {
             val found = ArrayDeque<String>()
             fun isLetter(c: Char) = c.isLetter() && Character.UnicodeScript.of(c.code) == script
+            fun joins(c: Char) = c == '-' || script == Character.UnicodeScript.LATIN && (c == '\'' || c == '’')
             var end = text.length
             while (found.size < WORDS) {
                 if (end == 0) {
@@ -166,7 +167,7 @@ class WordContext private constructor(
                 val c = text[end - 1]
                 if (isLetter(c)) {
                     var from = end - 1
-                    while (from > 0 && (isLetter(text[from - 1]) || text[from - 1] == '-' && from > 1 && isLetter(text[from - 2]))) from--
+                    while (from > 0 && (isLetter(text[from - 1]) || joins(text[from - 1]) && from > 1 && isLetter(text[from - 2]))) from--
                     found.addFirst(text.substring(from, end))
                     end = from
                 } else if (c in ".!?\n") {

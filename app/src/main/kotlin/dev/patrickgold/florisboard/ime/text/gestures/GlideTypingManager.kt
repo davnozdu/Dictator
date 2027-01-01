@@ -132,7 +132,7 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
             } else if (outlineClassifier.ready) {
                 outlineClassifier.clear()
                 points.positions().forEach(outlineClassifier::addGesturePoint)
-                outlineClassifier.getSuggestions(MAX_SUGGESTION_COUNT, commit)
+                outlineClassifier.suggest(MAX_SUGGESTION_COUNT, keyboardManager.textBeforeCursor())
             } else {
                 return@launch
             }

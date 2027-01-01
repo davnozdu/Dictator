@@ -45,6 +45,13 @@ Russian counts and the network also come from the swipes of the NeuroSwipe conte
 published without a stated licence; the swipes themselves are not redistributed.
 
 
+Files: ime/next/<lang>.next
+
+Small networks that tell how well a word goes after the words before it. Trained on the subtitles of OpenSubtitles 2018
+as published by OPUS (cited above; http://www.opensubtitles.org). They hold numbers for pieces of words; no text of the
+subtitles can be read back out of them.
+
+
 2. Word-pair and word-triple frequency data for context (autocorrect Tier 2, prediction)
 ----------------------------------------------------------------------------------------
 Files: ime/dict/<lang>_bigrams.txt   (bundled English; other languages downloaded on demand)

@@ -19,6 +19,7 @@ package dev.patrickgold.florisboard.ime.text.gestures
 import android.content.Context
 import androidx.collection.LruCache
 import dev.patrickgold.florisboard.ime.core.Subtype
+import dev.patrickgold.florisboard.ime.nlp.WordContext
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKey
 import dev.patrickgold.florisboard.nlpManager
 import java.util.*
@@ -26,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -48,12 +50,17 @@ class StatisticalGlideTypingClassifier internal constructor(
     interface Vocabulary {
         fun words(subtype: Subtype): List<String>
         fun frequency(subtype: Subtype, word: String): Double
+
+        /** What knows which words follow which in the subtype's language, or null when nothing does. */
+        fun context(subtype: Subtype): WordContext? = null
     }
 
     private class NlpVocabulary(context: Context) : Vocabulary {
+        private val appContext = context.applicationContext
         private val nlpManager by context.nlpManager()
         override fun words(subtype: Subtype) = nlpManager.getListOfWords(subtype)
         override fun frequency(subtype: Subtype, word: String) = nlpManager.getFrequencyForWord(subtype, word)
+        override fun context(subtype: Subtype) = WordContext.of(appContext, subtype.primaryLocale.language)
     }
 
     private val gesture = Gesture()
@@ -109,6 +116,15 @@ class StatisticalGlideTypingClassifier internal constructor(
          * For multiple subtypes, the pruner is cached.
          */
         private const val PRUNER_CACHE_SIZE = 5
+
+        /**
+         * So many of the words that fit the outline best are weighed again by what stands before the cursor, and
+         * this is how much the network's say counts against the logarithm of [rank]'s misfit. The misfit moves by
+         * tenths between neighbours and the network's say by whole units, so it counts little; on 5557 English
+         * swipes in their sentences anything from 0.05 to 0.12 did equally well (`tools/word-context/README.md`).
+         */
+        private const val CONSIDERED = 20
+        private const val CONTEXT_WEIGHT = 0.08f
     }
 
     override fun addGesturePoint(position: GlideTypingGesture.Detector.Position) {
@@ -185,6 +201,7 @@ class StatisticalGlideTypingClassifier internal constructor(
         // shape — both would keep handing out the vocabulary from before the user's edit.
         prunerCache.evictAll()
         lruSuggestionCache.evictAll()
+        rankCache.evictAll()
         wordDataSubtype = null
         setWordData(subtype)
     }
@@ -215,6 +232,7 @@ class StatisticalGlideTypingClassifier internal constructor(
     }
 
     private val lruSuggestionCache = LruCache<Pair<Gesture, Int>, List<String>>(SUGGESTION_CACHE_SIZE)
+    private val rankCache = LruCache<Pair<Gesture, Int>, List<Pair<String, Float>>>(SUGGESTION_CACHE_SIZE)
     override fun getSuggestions(maxSuggestionCount: Int, gestureCompleted: Boolean): List<String> {
         return when (val cached = lruSuggestionCache.get(Pair(this.gesture, maxSuggestionCount))) {
             null -> {
@@ -229,7 +247,25 @@ class StatisticalGlideTypingClassifier internal constructor(
         }
     }
 
-    private fun unCachedGetSuggestions(maxSuggestionCount: Int): List<String> {
+    /** [getSuggestions] in the order that the text [before] the cursor asks for. */
+    fun suggest(maxSuggestionCount: Int, before: CharSequence?): List<String> {
+        val script = words.firstOrNull { it.isNotEmpty() }?.let { Character.UnicodeScript.of(it[0].code) }
+        val context = currentSubtype?.let { vocabulary.context(it) }
+        val expected = if (script != null && before != null) context?.after(WordContext.wordsBefore(before, script)) else null
+        if (expected == null) return getSuggestions(maxSuggestionCount, true)
+        // The words that fit the outline are kept for the gesture, like [getSuggestions]' answers, so the lift of
+        // the finger after the last preview only weighs them again by the sentence.
+        val count = maxOf(maxSuggestionCount, CONSIDERED)
+        val ranked = rankCache.get(Pair(gesture, count)) ?: rank(count).also { rankCache.put(Pair(gesture.clone(), count), it) }
+        return ranked
+            .map { (word, misfit) -> word to CONTEXT_WEIGHT * expected.score(word) - ln(misfit.coerceIn(1e-30f, 1e30f)) }
+            .sortedByDescending { it.second }.take(maxSuggestionCount).map { it.first }
+    }
+
+    private fun unCachedGetSuggestions(maxSuggestionCount: Int) = rank(maxSuggestionCount).map { it.first }
+
+    /** The words that fit the gesture best, with how badly they do. */
+    private fun rank(maxSuggestionCount: Int): List<Pair<String, Float>> {
         val candidates = arrayListOf<String>()
         val candidateWeights = arrayListOf<Float>()
         val key = keys.firstOrNull() ?: return listOf()
@@ -273,7 +309,7 @@ class StatisticalGlideTypingClassifier internal constructor(
             }
         }
 
-        return candidates
+        return candidates.zip(candidateWeights)
     }
 
     override fun clear() {

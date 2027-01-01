@@ -32,6 +32,29 @@ What it does for swipes is in `tools/glide-net/README.md`.
 The swipes of the table there had no part in choosing anything. For typing, the two weights in `ContextRanking` were
 taken from a coarse grid over these same sentences, where all but the extremes came within a point of each other.
 
+## What it is worth in Czech and English
+
+The same check on the subtitles of each language that the network was not trained on, with the app's dictionary.
+"Tables" are the word pairs and triples that these languages had before:
+
+| letters typed | Czech, tables | Czech, network | English, tables | English, network |
+|---|---|---|---|---|
+| none, the next word | 7.6 / 15.8 % | 18.8 / 30.3 % | 10.8 / 19.4 % | 14.5 / 23.7 % |
+| 1 | 26.3 / 37.1 % | 38.8 / 54.8 % | 30.4 / 47.5 % | 39.4 / 58.0 % |
+| 2 | 25.3 / 45.2 % | 45.4 / 67.2 % | 37.7 / 57.7 % | 51.5 / 71.8 % |
+| 3 | 40.9 / 61.3 % | 63.5 / 81.8 % | 50.3 / 74.1 % | 69.0 / 86.0 % |
+| 4 | 43.6 / 72.2 % | 67.8 / 87.1 % | 59.2 / 85.8 % | 77.3 / 92.8 % |
+
+A finger one key beside the right one: Czech 96.2 % with the tables, 98.8 % with the network; English 95.4 and 98.3 %.
+Up to 1.5 ms a keystroke on one core of a laptop.
+
+Czech and English are swiped with the outline reader (`StatisticalGlideTypingClassifier`), and it asks the network too:
+its 20 best words are ranked again, the network's say weighted 0.08 against the logarithm of the outline's misfit.
+5557 English swipes of the FUTO set, each put after a sentence from the subtitles that ends before that word, one
+third of them to choose the weight: the word meant first / among three / among eight went from 81.1 / 91.7 / 94.5 %
+to 85.9 / 93.5 / 94.8 %, at no cost in time. Every weight from 0.05 to 0.12 came within half a point of the best. There
+are no Czech swipes to check against; Czech has the same weight.
+
 ## Files
 
 - `ids.cpp` turns text into the numbers of its words. Build with `c++ -O2`.
@@ -41,8 +64,11 @@ taken from a coarse grid over these same sentences, where all but the extremes c
 ```
 ids ru.words text.ids < subtitles.txt
 python3 train.py ru.words text.ids 24000 ru.next near.txt     # 35 minutes on an M2 Pro
+ids cs.words cs.ids latin < subtitles.txt                      # Latin letters, accents, ' and - inside a word
+python3 train.py cs.words cs.ids 16000 cs.next                # 15 minutes
 ```
 
 `ru.next` is trained on the Russian half of OpenSubtitles 2018 as published by OPUS (http://www.opensubtitles.org;
 P. Lison and J. Tiedemann, 2016), 138 million words of it. No text can be read back out of it, only how pieces of
-words go together. Tatoeba (CC BY 2.0) was used for the checks alone.
+words go together. Tatoeba (CC BY 2.0) was used for the checks alone. `cs.next` and `en.next` come from the Czech and
+English halves of the same collection, 168 million words each, taken in a random sample of blocks of a million.

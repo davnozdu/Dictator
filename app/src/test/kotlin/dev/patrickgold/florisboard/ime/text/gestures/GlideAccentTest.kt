@@ -12,6 +12,7 @@ package dev.patrickgold.florisboard.ime.text.gestures
 
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.keyboard.CaseSelector
+import dev.patrickgold.florisboard.ime.nlp.WordContext
 import dev.patrickgold.florisboard.ime.nlp.latin.EvalKeyboard
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import dev.patrickgold.florisboard.ime.text.key.KeyType
@@ -34,6 +35,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
 
 /**
  * Glide typing for letters that are not plain a–z (issue #426): Hungarian `á é ö ü` on keys of their own,
@@ -336,6 +338,40 @@ class GlideAccentTest {
         for (word in listOf("ışık", "ılık", "bir", "iyi", "için")) {
             assertEquals(word, glide.swipe(trace(board, word)).firstOrNull(), "swiping $word")
         }
+    }
+
+    @Test
+    fun `the words before the cursor choose between two swipes that look alike`() {
+        val network = repoFile("app/src/main/assets/ime/next/en.next")?.let { WordContext.load(it.readBytes()) }
+        assumeTrue(network != null, "no en.next")
+        val board = board("qwerty", "en", "en")
+        val freq = mapOf("of" to 254, "if" to 254, "off" to 251)
+        val glide = StatisticalGlideTypingClassifier(object : StatisticalGlideTypingClassifier.Vocabulary {
+            override fun words(subtype: Subtype) = freq.keys.toList()
+            override fun frequency(subtype: Subtype, word: String) = (freq[word] ?: 0) / 255.0
+            override fun context(subtype: Subtype) = network
+        }).also { it.setLayout(board.keys, board.subtype) }
+        // From halfway between i and o down to f: the outline alone cannot tell "if" from "of".
+        val i = board.ownKey('i')!!.visibleBounds.center
+        val o = board.ownKey('o')!!.visibleBounds.center
+        val f = board.ownKey('f')!!.visibleBounds.center
+        val x0 = (i.x + o.x) / 2
+        val y0 = (i.y + o.y) / 2
+        val points = (0..40).map { k ->
+            val t = k / 40f
+            GlideTypingGesture.Detector.Position(x0 + (f.x - x0) * t, y0 + (f.y - y0) * t)
+        }
+        fun after(before: String?): List<String> {
+            glide.clear()
+            points.forEach { glide.addGesturePoint(it) }
+            return glide.suggest(3, before).also { glide.clear() }
+        }
+
+        assertEquals(glide.swipe(points).take(3), after(null), "nothing before the cursor changes nothing")
+        assertEquals("if", after("I don't know ").first())
+        assertEquals("if", after("What ").first())
+        assertEquals("of", after("at the end ").first())
+        assertEquals("of", after("There is a lot ").first())
     }
 
     // ── The measurement ───────────────────────────────────────────────────────────────────────────────────

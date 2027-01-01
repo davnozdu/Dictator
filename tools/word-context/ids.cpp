@@ -1,4 +1,4 @@
-// ids <lang.words> <out.ids>   < text, one line of dialogue or one paragraph a line
+// ids <lang.words> <out.ids> [latin]   < text, one line of dialogue or one paragraph a line
 //
 // Writes the text as the numbers of its words in <lang.words> (int32), which is what train.py of this folder reads.
 // A word that is not in the list, a digit or anything else the keyboard does not read over is -1; the beginning of
@@ -13,26 +13,51 @@ using namespace std;
 
 typedef unsigned char u8;
 
-static bool letter(const char* s) { return (u8)s[0] == 0xD0 || (u8)s[0] == 0xD1; }
+static bool latin = false;
 
-// Lower case, and е for ё.
+// How many bytes the letter at [s] takes, 0 when it is none of the script.
+static int letter(const char* s) {
+    u8 a = s[0], b = a ? s[1] : 0;
+    if (!latin) return a == 0xD0 || a == 0xD1 ? 2 : 0;
+    if ((a | 32) >= 'a' && (a | 32) <= 'z') return 1;
+    return (a == 0xC3 && b != 0x97 && b != 0xB7) || a == 0xC4 || a == 0xC5 ? 2 : 0;
+}
+
+// How many bytes what may stand between two letters of a word takes: a hyphen, in Latin an apostrophe as well.
+static int joint(const char* s) {
+    if (s[0] == '-' || (latin && s[0] == '\'')) return 1;
+    return latin && !strncmp(s, "\xE2\x80\x99", 3) ? 3 : 0;
+}
+
+// The letter at [s], which takes one byte or two.
+static int letterAt(const char* s) { return (u8)s[0] < 0x80 ? s[0] : ((u8)s[0] & 0x1F) << 6 | ((u8)s[1] & 0x3F); }
+
+static int lower(int c) {
+    if ((c >= 'A' && c <= 'Z') || (c >= 0xC0 && c <= 0xDE && c != 0xD7) || (c >= 0x410 && c <= 0x42F)) return c + 32;
+    if (c >= 0x400 && c <= 0x40F) return c + 80;
+    if ((c >= 0x100 && c <= 0x137) || (c >= 0x14A && c <= 0x177)) return c | 1;
+    if ((c >= 0x139 && c <= 0x148) || (c >= 0x179 && c <= 0x17E)) return c + (c & 1);
+    return c;
+}
+
+// Lower case, е for ё and ' for every apostrophe.
 static void fold(string& s) {
-    for (size_t i = 0; i + 1 < s.size(); i++) {
-        u8 a = s[i], b = s[i + 1];
-        if (a == 0xD0) {
-            if (b == 0x81) s[i + 1] = (char)0xB5;
-            else if (b >= 0x90 && b <= 0x9F) s[i + 1] = b + 0x20;
-            else if (b >= 0xA0 && b <= 0xAF) { s[i] = (char)0xD1; s[i + 1] = b - 0x20; }
-            i++;
-        } else if (a == 0xD1) {
-            if (b == 0x91) { s[i] = (char)0xD0; s[i + 1] = (char)0xB5; }
-            i++;
+    for (size_t p; (p = s.find("\xE2\x80\x99")) != string::npos;) s.replace(p, 3, "'");
+    for (size_t i = 0; i < s.size(); i++) {
+        int c = lower(letterAt(&s[i]));
+        if (c == 0x451) c = 0x435;
+        if (c < 0x80) {
+            s[i] = c;
+        } else {
+            s[i++] = 0xC0 | c >> 6;
+            s[i] = 0x80 | (c & 0x3F);
         }
     }
 }
 
 int main(int argc, char** argv) {
     if (argc < 3) return 1;
+    latin = argc > 3;
     FILE* list = fopen(argv[1], "rb");
     int n;
     if (!list || fread(&n, 4, 1, list) != 1) return 1;
@@ -64,13 +89,14 @@ int main(int argc, char** argv) {
             if (letter(buffer + i)) {
                 size_t j = i;
                 while (j < length) {
-                    if (letter(buffer + j)) j += 2;
-                    else if (buffer[j] == '-' && j + 1 < length && letter(buffer + j + 1)) j++;
+                    int l = letter(buffer + j), k = l ? 0 : joint(buffer + j);
+                    if (l) j += l;
+                    else if (k && letter(buffer + j + k)) j += k;
                     else break;
                 }
-                w.assign(buffer + i, j - i);
                 // A line may begin in the middle of a sentence: a capital tells.
-                if (first && (u8)w[0] == 0xD0 && (u8)w[1] < 0xB0) before = START;
+                if (first && lower(letterAt(buffer + i)) != letterAt(buffer + i)) before = START;
+                w.assign(buffer + i, j - i);
                 fold(w);
                 i = j;
                 if (before != WORD) put(before == START ? start : unknown);
