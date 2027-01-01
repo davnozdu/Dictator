@@ -11,6 +11,11 @@
 3. `WordContext` (`tools/word-context`) puts those words in order by what stands before the cursor: "ерундой" and
    "ерунда" are all but the same swipe, and only "всякой" tells which one is meant.
 
+A finger often leaves a long word before its end, once it is plain which word it is: of the long words that were
+not found at all, half ended more than a key and a half short of their last letter. So a reading that has gone
+through five keys or more also stands for the three likeliest words it could still become, each key not reached
+costing 2.5 nats.
+
 ## What it is worth
 
 6000 real Russian swipes that neither the training nor any setting has seen, е and ё counted as one letter.
@@ -29,6 +34,11 @@ three real sentences its word is found in. A word nobody uses in a sentence is n
 |---|---|---|
 | Tatoeba | 88.6 / 93.7 / 95.0 % | 91.5 / 95.0 / 95.9 % |
 | film subtitles not trained on | 88.9 / 93.9 / 95.3 % | 91.7 / 95.3 / 96.1 % |
+
+Finishing the words left before their end, on the half of these swipes that had no part in choosing how: subtitles
+91.9 / 95.4 / 96.0 % became 92.1 / 95.7 / 96.6 %, Tatoeba 91.7 / 95.0 / 95.8 % became 91.8 / 95.4 / 96.5 %. Words of
+nine letters or more that were not offered at all went from 18 to 14 % with the subtitles, from 20 to 16 % with
+Tatoeba.
 
 ## Files
 

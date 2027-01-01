@@ -120,6 +120,27 @@ class NeuralGlideTest {
     }
 
     @Test
+    fun `a long word left before its end is offered from five keys on`() {
+        val letters = "abcdefghxy"
+        val words = GlideWords.of(listOf("abcdefgh" to 0f, "abcdefxy" to -1f, "abcx" to -0.5f))
+        val tree = GlideTree(words) { char -> intArrayOf(letters.indexOf(char)) }
+        fun press(word: String) = Array(word.length) { t -> FloatArray(letters.length + 1) { if (it == letters.indexOf(word[t]) + 1) 0f else -20f } }
+        assertEquals(listOf("abcdefgh", "abcdefxy"), tree.decode(press("abcde"), 8).map { it.first })
+        assertEquals(emptyList<String>(), tree.decode(press("abcd"), 8).map { it.first })
+        // A word that ends where the finger stopped comes before the ways to go on.
+        val ends = GlideTree(GlideWords.of(listOf("abcdefgh" to 0f, "abcde" to -3f))) { char -> intArrayOf(letters.indexOf(char)) }
+        assertEquals(listOf("abcde", "abcdefgh"), ends.decode(press("abcde"), 8).map { it.first })
+    }
+
+    @Test
+    fun `a Russian word swiped part of the way is finished`() {
+        val board = Board(CYRILLIC, GlideWords.load(asset("ru.words")), "cyrillic.bin")
+        assertTrue(board.read("называ").take(3).any { it.startsWith("называ") && it.length > 6 }, "${board.read("называ")}")
+        assertTrue(board.read("разговарива").first().startsWith("разговарива"), "${board.read("разговарива")}")
+        assertEquals("сегодня", board.read("сегодня").first())
+    }
+
+    @Test
     fun `a finger that hardly moved is no swipe`() {
         assertNull(GlideTrace.of(floatArrayOf(1f, 1.1f), floatArrayOf(1f, 1f), floatArrayOf(0f, 50f), 2))
     }
