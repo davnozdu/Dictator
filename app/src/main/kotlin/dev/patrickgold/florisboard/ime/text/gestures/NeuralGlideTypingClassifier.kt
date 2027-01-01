@@ -30,6 +30,9 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
 
         /** The words the user added themselves. */
         fun personalWords(subtype: Subtype): Collection<String>
+
+        /** What knows which words follow which in the subtype's language, or null when nothing does. */
+        fun context(subtype: Subtype): GlideContext?
     }
 
     private class AppSource(context: Context) : Source {
@@ -55,6 +58,10 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
         }
 
         override fun personalWords(subtype: Subtype) = nlpManager.getPersonalWords(subtype)
+
+        override fun context(subtype: Subtype): GlideContext? = runCatching {
+            GlideContext.load(assets.open("ime/glide/${subtype.primaryLocale.language}.next").use { it.readBytes() })
+        }.getOrNull()
     }
 
     /** What a swipe is read against. Where the [letters] are is looked up when one is read: keys get resized. */
@@ -64,7 +71,10 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
         val codes: List<Int>,
         val net: GlideNet,
         val tree: GlideTree,
-    )
+        val context: GlideContext?,
+    ) {
+        val script: Character.UnicodeScript get() = Character.UnicodeScript.of(codes[0])
+    }
 
     /** The points of one swipe, copied out so that the next one can begin. */
     class Points internal constructor(internal val x: FloatArray, internal val y: FloatArray, internal val time: FloatArray) {
@@ -132,7 +142,7 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
         if (same == null) board = null
         val net = same?.net ?: source.net(Character.UnicodeScript.of(codes[0])) ?: return
         val tree = same?.tree ?: plant(letters, subtype) ?: return
-        val next = Board(subtype, letters, codes, net, tree)
+        val next = Board(subtype, letters, codes, net, tree, if (same != null) same.context else source.context(subtype))
         planted.remove(same)
         planted.addFirst(next)
         while (planted.size > PLANTED) planted.removeLast()
@@ -158,7 +168,8 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
     override fun getSuggestions(maxSuggestionCount: Int, gestureCompleted: Boolean): List<String> =
         suggest(points(finished = false), maxSuggestionCount)
 
-    fun suggest(points: Points, count: Int): List<String> {
+    /** The words the swipe can be, likeliest first. [before] is the text it goes after, null when that is not known. */
+    fun suggest(points: Points, count: Int, before: CharSequence? = null): List<String> {
         val board = board ?: return emptyList()
         // The visible part of a key is centred on it; the touchable part of an outer key reaches to the edge.
         val centers = board.letters.map { it.visibleBounds.center }
@@ -180,11 +191,20 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
             points.time,
             points.x.size,
         ) ?: return emptyList()
-        return board.tree.decode(board.net.run(trace, keys), count).map { it.first }
+        val steps = board.net.run(trace, keys)
+        val expected = before?.let { board.context?.after(GlideContext.wordsBefore(it, board.script)) }
+            ?: return board.tree.decode(steps, count).map { it.first }
+        return board.tree.decode(steps, maxOf(count, CONSIDERED))
+            .map { (word, score) -> word to score + CONTEXT_WEIGHT * expected.score(word) }
+            .sortedByDescending { it.second }.take(count).map { it.first }
     }
 
     private companion object {
         const val PLANTED = 3
+
+        /** So many readings of a swipe are weighed by the words before it, and so much; tuned on real swipes. */
+        const val CONSIDERED = 30
+        const val CONTEXT_WEIGHT = 0.9f
 
         /** About as likely as the two-thousandth word of the language. */
         const val PERSONAL_SCORE = -6f

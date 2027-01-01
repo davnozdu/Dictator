@@ -127,7 +127,8 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
         scope.launch(reading) {
             if (!commit && version != previewVersion.get()) return@launch
             val suggestions = if (glideTypingClassifier.ready) {
-                glideTypingClassifier.suggest(points, MAX_SUGGESTION_COUNT)
+                // Asked now, not as the finger left: by now the word swiped before this one stands in the text.
+                glideTypingClassifier.suggest(points, MAX_SUGGESTION_COUNT, keyboardManager.textBeforeCursor())
             } else if (outlineClassifier.ready) {
                 outlineClassifier.clear()
                 points.positions().forEach(outlineClassifier::addGesturePoint)

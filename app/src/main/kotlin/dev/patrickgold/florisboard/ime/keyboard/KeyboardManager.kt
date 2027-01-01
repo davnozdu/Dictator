@@ -882,6 +882,13 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         editorInstance.commitGesture(text)
     }
 
+    /** The text the next word goes after, or null while the app has not said. */
+    fun textBeforeCursor(): CharSequence? {
+        activeInternalField()?.let { field -> return fieldText(field)?.let { it.text.substring(0, it.cursor) } }
+        val content = editorInstance.activeContent
+        return if (content.selection.isValid) content.textBeforeSelection else null
+    }
+
     /**
      * Appends [text] to whichever search is currently taking the keyboard's input, returning `true` when
      * one was. Words are separated by a space, so two glides in a row read as two terms.
