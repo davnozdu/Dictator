@@ -7,8 +7,9 @@ the tables of word pairs.
 
 A word is the sum of its pieces: the whole word, its last one to four letters, and its beginning, each hashed into one
 of 40,000 rows of 64 numbers. So the network needs no list of words, knows what goes with an ending it has never seen
-on that word, and has an opinion on names. Two small layers turn the four words before into what is expected.
-5.3 MB, 3.8 MB of it in the APK; 0.1 ms for a swipe and 0.1 to 1.2 ms for a keystroke on one core of a laptop.
+on that word, and has an opinion on names. Two small layers turn the four words before into what is expected, the
+middle one 384 wide: against 128 it gave a point more for the next word and about half a point elsewhere, for 0.3 MB.
+5.6 MB, 4.0 MB of it in the APK; 0.1 ms for a swipe and 0.1 to 1.6 ms for a keystroke on one core of a laptop.
 
 ## What it is worth in Russian
 
@@ -17,16 +18,17 @@ first one offered / among the first three:
 
 | letters typed | Tatoeba, tables of pairs | Tatoeba, network | subtitles, tables of pairs | subtitles, network |
 |---|---|---|---|---|
-| none, the next word | 7.5 / 14.0 % | 14.3 / 23.8 % | 9.4 / 15.2 % | 16.9 / 26.7 % |
-| 1 | 22.3 / 34.8 % | 33.6 / 49.0 % | 23.1 / 36.3 % | 34.4 / 52.3 % |
-| 2 | 29.8 / 43.2 % | 45.7 / 65.0 % | 33.3 / 47.3 % | 51.5 / 69.5 % |
-| 3 | 36.1 / 54.6 % | 62.1 / 80.3 % | 38.8 / 57.0 % | 63.6 / 80.9 % |
-| 4 | 45.5 / 66.3 % | 72.5 / 88.3 % | 44.6 / 67.3 % | 70.3 / 87.4 % |
+| none, the next word | 7.5 / 14.0 % | 15.6 / 24.9 % | 8.0 / 14.3 % | 16.2 / 26.3 % |
+| 1 | 22.3 / 34.8 % | 34.3 / 49.3 % | 23.0 / 37.3 % | 35.4 / 52.1 % |
+| 2 | 29.8 / 43.2 % | 46.0 / 64.0 % | 33.1 / 47.2 % | 50.6 / 69.1 % |
+| 3 | 36.1 / 54.7 % | 63.4 / 81.3 % | 39.7 / 57.3 % | 64.3 / 81.6 % |
+| 4 | 45.6 / 66.4 % | 73.3 / 88.1 % | 45.3 / 66.7 % | 71.9 / 89.6 % |
 
-At the beginning of a sentence there are no words to go by, only that it begins: after three letters 49.8 / 70.0 % with the
-tables and 53.8 / 74.6 % with the network.
+At the beginning of a sentence there are no words to go by, only that it begins: after three letters 40.4 / 64.2 % with the
+tables and 47.3 / 73.4 % with the network (Tatoeba). After one letter there the tables still offer the word among three a
+little more often, 43.3 against 39.5 %.
 
-A finger one key beside the right one, read as the word meant: 97.8 to 97.9 % with the tables, 98.7 to 99.1 % with the network.
+A finger one key beside the right one, read as the word meant: 97.9 to 98.4 % with the tables, 99.1 to 99.3 % with the network.
 What it does for swipes is in `tools/glide-net/README.md`.
 
 The swipes of the table there had no part in choosing anything. For typing, the two weights in `ContextRanking` were

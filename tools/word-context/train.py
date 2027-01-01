@@ -19,7 +19,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-WIDTH, BUCKETS, HIDDEN, BATCH = 64, 40000, 128, 4096
+WIDTH, BUCKETS, HIDDEN, BATCH = 64, 40000, 384, 4096
 device = "mps" if torch.backends.mps.is_available() else "cuda"
 torch.manual_seed(1)
 np.random.seed(1)
