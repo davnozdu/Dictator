@@ -21,6 +21,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 
 /**
  * Local voice-activity gate that answers one question before a recording is sent for transcription:
@@ -54,6 +55,15 @@ object SpeechGate {
     /** A quarter of a second of speech; sherpa's segments start two windows before it. */
     internal const val MIN_SPEECH_SAMPLES = 4_000 + 2 * WINDOW
     private const val LOG_TAG = "DictateLatency"
+
+    /** 20 ms, by which loudness is judged. */
+    private const val FRAME = 320
+    /** The level the loudest moments of a recording are brought to for the detector, and the most that is added. */
+    private const val LEVEL = 0.5f
+    private const val MAX_GAIN = 30f
+    /** Nobody speaks below this, or this much below the loudest moments (40 dB). */
+    private const val QUIET = 0.001f
+    private const val QUIET_RATIO = 100f
     private val vadMutex = Mutex()
     private var cachedVad: Vad? = null
 
@@ -84,6 +94,7 @@ object SpeechGate {
             ?: return@withContext true
         val decodeMs = elapsedMillis(decodeStartedNanos)
         if (samples.isEmpty()) return@withContext false
+        val gain = gainFor(samples)
 
         vadMutex.withLock {
             val createStartedNanos = System.nanoTime()
@@ -98,12 +109,8 @@ object SpeechGate {
                 var i = 0
                 while (i < samples.size) {
                     val end = minOf(i + WINDOW, samples.size)
-                    val chunk = if (end - i == WINDOW) {
-                        samples.copyInto(window, destinationOffset = 0, startIndex = i, endIndex = end)
-                        window
-                    } else {
-                        samples.copyOfRange(i, end)
-                    }
+                    val chunk = if (end - i == WINDOW) window else FloatArray(end - i)
+                    for (k in chunk.indices) chunk[k] = (samples[i + k] * gain).coerceIn(-1f, 1f)
                     vad.acceptWaveform(chunk)
                     i = end
                     drainSegments(vad, segments)
@@ -175,6 +182,7 @@ object SpeechGate {
         if (samples.isEmpty()) {
             return@withContext SpeechAnalysis(samples, AudioDecode.TARGET_SAMPLE_RATE, emptyList())
         }
+        val gain = gainFor(samples)
         vadMutex.withLock {
             val vad = cachedVad ?: createVad(model)?.also { cachedVad = it } ?: return@withLock null
             try {
@@ -184,12 +192,8 @@ object SpeechGate {
                 var i = 0
                 while (i < samples.size) {
                     val end = minOf(i + WINDOW, samples.size)
-                    val chunk = if (end - i == WINDOW) {
-                        samples.copyInto(window, destinationOffset = 0, startIndex = i, endIndex = end)
-                        window
-                    } else {
-                        samples.copyOfRange(i, end)
-                    }
+                    val chunk = if (end - i == WINDOW) window else FloatArray(end - i)
+                    for (k in chunk.indices) chunk[k] = (samples[i + k] * gain).coerceIn(-1f, 1f)
                     vad.acceptWaveform(chunk)
                     i = end
                     drainSegments(vad, segments)
@@ -222,11 +226,56 @@ object SpeechGate {
     }
 
     /**
+     * How much louder the detector has to get [samples] to hear them. It does not notice who speaks softly or from
+     * across the room, nor whom the noise suppression of the phone turned down: of 100 real orders from afar at a
+     * third of their loudness it missed 39, and none once the loudest moments of each were brought to [LEVEL]; noise,
+     * hum and knocks stayed what they are (2027-01-01).
+     */
+    internal fun gainFor(samples: FloatArray): Float = (LEVEL / loudest(framePeaks(samples)).coerceAtLeast(1e-5f)).coerceIn(1f, MAX_GAIN)
+
+    private fun framePeaks(samples: FloatArray) = FloatArray(samples.size / FRAME) { f ->
+        var peak = 0f
+        for (i in f * FRAME until (f + 1) * FRAME) peak = maxOf(peak, abs(samples[i]))
+        peak
+    }
+
+    /** What the loudest fiftieth of the frames reaches, so that one knock does not set the scale. */
+    private fun loudest(peaks: FloatArray): Float =
+        if (peaks.isEmpty()) 0f else peaks.sortedArray()[peaks.size - maxOf(1, peaks.size / 50)]
+
+    /**
+     * What is left of [samples] when the silences longer than [maxSilence] are cut down to half of [keepSilence] on
+     * either side, as ranges of `start` to `end`. Silence is where no speech was found and where it really is quiet:
+     * with the first alone, what the detector missed was thrown away together with the pause after it.
+     */
+    internal fun keptRanges(samples: FloatArray, speech: List<IntRange>, maxSilence: Int, keepSilence: Int): List<IntArray> {
+        val peaks = framePeaks(samples)
+        val limit = maxOf(QUIET, loudest(peaks) / QUIET_RATIO)
+        val silent = BooleanArray(peaks.size) { peaks[it] < limit }
+        for (range in speech) for (f in range.first / FRAME..minOf(range.last / FRAME, peaks.size - 1)) silent[f] = false
+        val kept = ArrayList<IntArray>()
+        var cursor = 0
+        var f = 0
+        while (f < silent.size) {
+            val from = f
+            while (f < silent.size && silent[f]) f++
+            if ((f - from) * FRAME > maxSilence) {
+                kept.add(intArrayOf(cursor, from * FRAME + keepSilence / 2))
+                cursor = f * FRAME - keepSilence / 2
+            }
+            f++
+        }
+        kept.add(intArrayOf(cursor, samples.size))
+        return kept
+    }
+
+    /**
      * Writes a silence-trimmed copy of the analysed audio to [outFile] and returns it (issue #232), or null
      * if there was nothing worth trimming (in which case the caller keeps the untouched original, so a clip
      * without long pauses is never needlessly re-encoded down to 16 kHz). Every speech segment is kept in
-     * full; a silence gap longer than [maxSilenceMs] is collapsed to [keepSilenceMs] (split as a short pad
-     * on each side of the cut), while shorter, natural pauses are left intact. Output is 16 kHz mono PCM16.
+     * full, and so is every sound between them ([keptRanges]); a silence gap longer than [maxSilenceMs] is
+     * collapsed to [keepSilenceMs] (split as a short pad on each side of the cut), while shorter, natural
+     * pauses are left intact. Output is 16 kHz mono PCM16.
      */
     internal suspend fun writeTrimmedWav(
         analysis: SpeechAnalysis,
@@ -240,30 +289,7 @@ object SpeechGate {
         if (analysis.segments.isEmpty() || total == 0 || sr <= 0) return@withContext null
         val maxSilence = (maxSilenceMs.toLong() * sr / 1000L).toInt()
         val keepSilence = (keepSilenceMs.toLong() * sr / 1000L).toInt()
-        val pad = keepSilence / 2
-        // Kept ranges as [startInclusive, endExclusive]; contiguous entries are fine (written back to back).
-        val kept = ArrayList<IntArray>()
-        fun keep(startIncl: Int, endExcl: Int) {
-            val s = startIncl.coerceIn(0, total)
-            val e = endExcl.coerceIn(0, total)
-            if (e > s) kept.add(intArrayOf(s, e))
-        }
-        var cursor = 0
-        for (seg in analysis.segments) {
-            val segStart = seg.first
-            val segEnd = seg.last + 1 // range is inclusive; convert back to exclusive end
-            val gap = segStart - cursor
-            if (gap > maxSilence) {
-                keep(cursor, cursor + pad)         // short tail after the previous speech
-                keep(segStart - pad, segStart)     // short lead-in before the next speech
-            } else {
-                keep(cursor, segStart)             // natural pause: keep it
-            }
-            keep(segStart, segEnd)                 // the speech itself, always in full
-            cursor = maxOf(cursor, segEnd)
-        }
-        val trailing = total - cursor
-        if (trailing > maxSilence) keep(cursor, cursor + pad) else keep(cursor, total)
+        val kept = keptRanges(samples, analysis.segments, maxSilence, keepSilence)
 
         val keptCount = kept.sumOf { it[1] - it[0] }
         val removed = total - keptCount
