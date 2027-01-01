@@ -2,6 +2,7 @@ package dev.patrickgold.florisboard.ime.text.gestures
 
 import android.content.Context
 import dev.patrickgold.florisboard.ime.core.Subtype
+import dev.patrickgold.florisboard.ime.nlp.WordContext
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKey
 import dev.patrickgold.florisboard.lib.devtools.flogInfo
 import dev.patrickgold.florisboard.nlpManager
@@ -32,11 +33,12 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
         fun personalWords(subtype: Subtype): Collection<String>
 
         /** What knows which words follow which in the subtype's language, or null when nothing does. */
-        fun context(subtype: Subtype): GlideContext?
+        fun context(subtype: Subtype): WordContext?
     }
 
     private class AppSource(context: Context) : Source {
-        private val assets = context.applicationContext.assets
+        private val appContext = context.applicationContext
+        private val assets = appContext.assets
         private val nlpManager by context.nlpManager()
 
         private val nets = HashMap<Character.UnicodeScript, GlideNet?>()
@@ -59,9 +61,7 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
 
         override fun personalWords(subtype: Subtype) = nlpManager.getPersonalWords(subtype)
 
-        override fun context(subtype: Subtype): GlideContext? = runCatching {
-            GlideContext.load(assets.open("ime/glide/${subtype.primaryLocale.language}.next").use { it.readBytes() })
-        }.getOrNull()
+        override fun context(subtype: Subtype) = WordContext.of(appContext, subtype.primaryLocale.language)
     }
 
     /** What a swipe is read against. Where the [letters] are is looked up when one is read: keys get resized. */
@@ -71,7 +71,7 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
         val codes: List<Int>,
         val net: GlideNet,
         val tree: GlideTree,
-        val context: GlideContext?,
+        val context: WordContext?,
     ) {
         val script: Character.UnicodeScript get() = Character.UnicodeScript.of(codes[0])
     }
@@ -192,7 +192,7 @@ class NeuralGlideTypingClassifier internal constructor(private val source: Sourc
             points.x.size,
         ) ?: return emptyList()
         val steps = board.net.run(trace, keys)
-        val expected = before?.let { board.context?.after(GlideContext.wordsBefore(it, board.script)) }
+        val expected = before?.let { board.context?.after(WordContext.wordsBefore(it, board.script)) }
             ?: return board.tree.decode(steps, count).map { it.first }
         return board.tree.decode(steps, maxOf(count, CONSIDERED))
             .map { (word, score) -> word to score + CONTEXT_WEIGHT * expected.score(word) }

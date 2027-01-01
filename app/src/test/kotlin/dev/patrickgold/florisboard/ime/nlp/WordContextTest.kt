@@ -1,4 +1,4 @@
-package dev.patrickgold.florisboard.ime.text.gestures
+package dev.patrickgold.florisboard.ime.nlp
 
 import java.io.File
 import kotlin.test.Test
@@ -8,15 +8,15 @@ import kotlin.test.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 
 /** What is taken from the text before the cursor, and that the network that ships makes sense of it. */
-class GlideContextTest {
-    private fun before(text: String) = GlideContext.wordsBefore(text, Character.UnicodeScript.CYRILLIC)
+class WordContextTest {
+    private fun before(text: String) = WordContext.wordsBefore(text, Character.UnicodeScript.CYRILLIC)
 
-    private fun network(): GlideContext {
+    private fun network(): WordContext {
         var dir = File(".").absoluteFile
         while (!File(dir, "app/src/main/assets").exists()) dir = dir.parentFile
-        val file = File(dir, "app/src/main/assets/ime/glide/ru.next")
+        val file = File(dir, "app/src/main/assets/ime/next/ru.next")
         assumeTrue(file.exists(), "no ru.next")
-        return GlideContext.load(file.readBytes())
+        return WordContext.load(file.readBytes())
     }
 
     @Test

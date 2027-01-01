@@ -1,17 +1,18 @@
-package dev.patrickgold.florisboard.ime.text.gestures
+package dev.patrickgold.florisboard.ime.nlp
 
+import android.content.Context
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * How well a word goes after the words before it: "со всякой" is followed by "ерундой", not by "ерунда", though the
- * two are all but the same swipe. A very small network, made by `tools/glide-net/context`; the README there says
- * what it is worth.
+ * How well a word goes after the words before it: "со всякой" is followed by "ерундой", not by "ерунда". A very small
+ * network, made by `tools/word-context`; the README there says what it is worth. It helps to read swipes, to put typing
+ * slips right, to complete the word being typed and to offer the next one.
  *
  * It knows words by their pieces, the endings above all, so it needs no list of them and has something to say about
- * names and words of the user's own as well. A word that says nothing about the next one costs nothing.
+ * names and words of the user's own as well.
  */
-class GlideContext private constructor(
+class WordContext private constructor(
     private val width: Int,
     private val buckets: Int,
     private val hidden: Int,
@@ -49,15 +50,40 @@ class GlideContext private constructor(
         })
     }
 
+    /** [words] worked out in advance, for asking about thousands of them at once ([Expected.score]). */
+    inner class Vocabulary internal constructor(val words: List<String>) {
+        internal val numbers = FloatArray(words.size * (width + 1)).also { into ->
+            val pieces = IntArray(PIECES)
+            words.forEachIndexed { i, text ->
+                val at = i * (width + 1)
+                for (p in 0 until pieces(text, pieces)) {
+                    val row = pieces[p]
+                    for (d in 0 until width) into[at + d] += word[row * width + d] * wordScale
+                    into[at + width] += common[row] * commonScale
+                }
+            }
+        }
+    }
+
+    fun vocabulary(words: List<String>) = Vocabulary(words)
+
     inner class Expected internal constructor(private val wanted: FloatArray) {
         private val pieces = IntArray(PIECES)
+
+        /** [score] of the word at [index] of [vocabulary]. */
+        fun score(vocabulary: Vocabulary, index: Int): Float {
+            val at = index * (width + 1)
+            var sum = vocabulary.numbers[at + width]
+            for (d in 0 until width) sum += vocabulary.numbers[at + d] * wanted[d]
+            return sum
+        }
 
         /** How much likelier [word] is here than it is anywhere, as a logarithm and up to a constant. */
         fun score(word: String): Float {
             var sum = 0f
             for (p in 0 until pieces(word, pieces)) {
                 val row = pieces[p]
-                for (d in 0 until width) sum += this@GlideContext.word[row * width + d] * wordScale * wanted[d]
+                for (d in 0 until width) sum += this@WordContext.word[row * width + d] * wordScale * wanted[d]
                 sum += common[row] * commonScale
             }
             return sum
@@ -93,7 +119,20 @@ class GlideContext private constructor(
         private const val WORDS = 4
         private const val PIECES = 8
 
-        fun load(bytes: ByteArray): GlideContext {
+        private val loaded = HashMap<String, WordContext?>()
+
+        /** The network of [language], the same one for everybody who asks, or null when there is none. */
+        @Synchronized
+        fun of(context: Context, language: String): WordContext? {
+            if (language !in loaded) {
+                loaded[language] = runCatching {
+                    load(context.assets.open("ime/next/$language.next").use { it.readBytes() })
+                }.getOrNull()
+            }
+            return loaded[language]
+        }
+
+        fun load(bytes: ByteArray): WordContext {
             val data = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
             val width = data.int
             val buckets = data.int
@@ -102,7 +141,7 @@ class GlideContext private constructor(
             fun table(size: Int) = ByteArray(size).also { data.get(it) }
             fun floats(size: Int) = FloatArray(size) { data.float }
             val rows = buckets + 1
-            val context = GlideContext(
+            val context = WordContext(
                 width, buckets, hidden, table(rows * width), table(rows * width), table(rows), scales[0], scales[1], scales[2],
                 floats(hidden * WORDS * width), floats(hidden), floats(width * hidden), floats(width),
             )

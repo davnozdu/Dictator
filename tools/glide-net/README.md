@@ -8,6 +8,8 @@
    is used on: trained on Russian ones alone it reads English swipes worse than the old classifier (70.9 % of
    3000, against 77.6 %), which is why the network is chosen by script and the old way stays for the others.
 2. `GlideTree` looks for the words of the language that fit those presses best, weighed by how common they are.
+3. `WordContext` (`tools/word-context`) puts those words in order by what stands before the cursor: "ерундой" and
+   "ерунда" are all but the same swipe, and only "всякой" tells which one is meant.
 
 ## What it is worth
 
@@ -19,6 +21,14 @@ The code measured is the code of the app; the time is that of one core of an App
 | `StatisticalGlideTypingClassifier`, bundled Russian list | 64.8 % | 71.4 % | 73.8 % | |
 | `NeuralGlideTypingClassifier`, 281,000 weights | 85.2 % | 90.9 % | 92.7 % | 3 ms |
 | `NeuralGlideTypingClassifier`, 615,000 weights (`cyrillic.bin`) | 86.3 % | 91.8 % | 93.3 % | 5 ms |
+
+With the words before the cursor, which the swipes above came without: each swipe was given the beginnings of up to
+three real sentences its word is found in. A word nobody uses in a sentence is not counted, hence the higher shares.
+
+| sentences from | without context: first, among 3, among 8 | with context |
+|---|---|---|
+| Tatoeba | 88.6 / 93.7 / 95.0 % | 91.5 / 95.0 / 95.9 % |
+| film subtitles not trained on | 88.9 / 93.9 / 95.3 % | 91.7 / 95.3 / 96.1 % |
 
 ## Files
 
